@@ -15,11 +15,12 @@
 #define TEST_VENTILATORY  1   // J8 ventilator (GPIO13) + J9 odtah (GPIO12), prikazy f / e
 #define TEST_TOPENI       0   // J5 topeni (GPIO14) na 10 s, prikaz t  - az bude topne teleso + TCO na J13
 #define TEST_NTC          1   // NTC 100k na GP28 (J12), pull-up 22k k 3V3 mimo desku
-#define TEST_HX711        0   // HX711 na J7 (GPIO4 DT, GPIO5 SCK)
-// (I2C / SHT40 se doplni, az budou moduly)
+#define TEST_HX711        1  // HX711 na J7 (GPIO4 DT, GPIO5 SCK)
+#define TEST_I2C          1   // SHT40 na J6 (I2C1: GPIO2 SDA, GPIO3 SCL) a J11 (I2C0: GPIO8 SDA, GPIO9 SCL), prikaz c
 // =========================================================
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 
@@ -29,6 +30,7 @@
 #include "hardware/adc.h"
 #include "hardware/clocks.h"
 #include "hardware/flash.h"
+#include "hardware/i2c.h"
 #include "hardware/pwm.h"
 #include "hardware/sync.h"
 #include "hardware/watchdog.h"
@@ -42,6 +44,12 @@
 #define PIN_HEAT       14  // J5 topeni (Q1)
 #define PIN_BTN        15  // SW1 proti GND, interni pull-up
 #define PIN_NTC        28  // ADC2, lista J12
+#define PIN_SDA1       2   // J6 pin 4, I2C1 (SHT40 v komore)
+#define PIN_SCL1       3   // J6 pin 3
+#define PIN_SDA0       8   // J11 pin 3, I2C0 (druhy SHT40 venku)
+#define PIN_SCL0       9   // J11 pin 4
+#define I2C_HZ         100000u
+#define SHT40_ADDR     0x44
 #define ADC_CH_NTC     2
 
 #define NTC_PULLUP     22000.0f
@@ -175,6 +183,100 @@ static float ntc_temp_c(uint16_t *raw_out, float *r_out) {
 }
 #endif
 
+// ================================================================== CAST: I2C / SHT40
+#if TEST_I2C
+typedef struct {
+    i2c_inst_t *i2c;
+    uint sda, scl;
+    const char *name;
+} i2c_bus_t;
+
+static const i2c_bus_t buses[2] = {
+    { i2c1, PIN_SDA1, PIN_SCL1, "J6  (I2C1 GP2/GP3)" },
+    { i2c0, PIN_SDA0, PIN_SCL0, "J11 (I2C0 GP8/GP9)" },
+};
+
+// Pred zapnutim I2C: obe linky musi byt v klidu v 1 (pull-upy 4k7 na desce).
+// 0 = zkrat na GND, vadne / spatne zapojene cidlo drzi linku, nebo chybi pull-up.
+static void i2c_lines_check(const i2c_bus_t *b) {
+    gpio_init(b->sda); gpio_set_dir(b->sda, GPIO_IN); gpio_disable_pulls(b->sda);
+    gpio_init(b->scl); gpio_set_dir(b->scl, GPIO_IN); gpio_disable_pulls(b->scl);
+    sleep_us(100);
+    bool sda = gpio_get(b->sda), scl = gpio_get(b->scl);
+    printf("I2C %s: klid SDA=%d SCL=%d %s\n", b->name, sda, scl,
+           (sda && scl) ? "OK" : "!! linka v 0 (zkrat, chybi pull-up, nebo cidlo drzi sbernici)");
+}
+
+static void i2c_bus_init(const i2c_bus_t *b) {
+    i2c_init(b->i2c, I2C_HZ);
+    gpio_set_function(b->sda, GPIO_FUNC_I2C);
+    gpio_set_function(b->scl, GPIO_FUNC_I2C);
+    // interni pull-upy netreba, na desce jsou 4k7 (R21/R22, R26/R27)
+}
+
+static void i2c_scan(const i2c_bus_t *b) {
+    printf("I2C %s scan:", b->name);
+    int n = 0;
+    for (uint8_t a = 0x08; a < 0x78; a++) {
+        uint8_t d;
+        if (i2c_read_timeout_us(b->i2c, a, &d, 1, false, 2000) >= 0) {
+            printf(" 0x%02X%s", a, a == SHT40_ADDR ? " (SHT40)" : "");
+            n++;
+        }
+        watchdog_update();
+    }
+    printf(n ? "\n" : " nic nenalezeno\n");
+}
+
+static uint8_t sht_crc(const uint8_t *d) {   // CRC-8, polynom 0x31, start 0xFF
+    uint8_t c = 0xFF;
+    for (int i = 0; i < 2; i++) {
+        c ^= d[i];
+        for (int k = 0; k < 8; k++) c = (c & 0x80) ? (uint8_t)((c << 1) ^ 0x31) : (uint8_t)(c << 1);
+    }
+    return c;
+}
+
+// Posle prikaz, pocka a precte 6 bajtu (2 slova + 2x CRC). Vraci false pri NACK / spatnem CRC.
+static bool sht_cmd(const i2c_bus_t *b, uint8_t cmd, uint32_t wait_ms, uint16_t *w0, uint16_t *w1) {
+    if (i2c_write_timeout_us(b->i2c, SHT40_ADDR, &cmd, 1, false, 5000) != 1) return false;
+    sleep_ms(wait_ms);
+    uint8_t d[6];
+    if (i2c_read_timeout_us(b->i2c, SHT40_ADDR, d, 6, false, 5000) != 6) return false;
+    if (sht_crc(d) != d[2] || sht_crc(d + 3) != d[5]) return false;
+    *w0 = (uint16_t)(d[0] << 8 | d[1]);
+    *w1 = (uint16_t)(d[3] << 8 | d[4]);
+    return true;
+}
+
+static void sht_serial(const i2c_bus_t *b) {
+    uint16_t a, c;
+    if (sht_cmd(b, 0x89, 2, &a, &c))
+        printf("SHT40 %s: OK, seriove cislo %04X%04X\n", b->name, a, c);
+    else
+        printf("SHT40 %s: neodpovida na 0x44\n", b->name);
+}
+
+static void sht_print(const i2c_bus_t *b) {
+    uint16_t rt, rh;
+    if (!sht_cmd(b, 0xFD, 10, &rt, &rh)) {   // 0xFD = vysoka presnost, mereni max 8,3 ms
+        printf("SHT40 %s: chyba cteni (NACK nebo CRC)\n", b->name);
+        return;
+    }
+    float t = -45.0f + 175.0f * rt / 65535.0f;
+    float h = -6.0f + 125.0f * rh / 65535.0f;
+    if (h < 0) h = 0;
+    if (h > 100) h = 100;
+    // absolutni vlhkost (Magnusuv vzorec) - podle ni se bude ridit vetrani
+    float ah = 216.7f * (h / 100.0f * 6.112f * expf(17.62f * t / (243.12f + t))) / (273.15f + t);
+    printf("SHT40 %s: %.2f C  %.1f %%RH  %.1f g/m3\n", b->name, t, h, ah);
+}
+
+static void i2c_test_all(void) {
+    for (int i = 0; i < 2; i++) { i2c_scan(&buses[i]); sht_serial(&buses[i]); }
+}
+#endif
+
 // ================================================================== CAST: topeni
 #if TEST_TOPENI
 static bool heat_on = false;
@@ -222,6 +324,64 @@ static bool hx711_read(int32_t *val) {
     *val = (int32_t)v;
     return true;
 }
+
+// Prumer z n vzorku (HX711 dela 10 vzorku/s). Vraci false, kdyz modul neodpovida.
+static bool hx711_read_avg(int n, float *avg) {
+    int64_t sum = 0;
+    for (int i = 0; i < n; i++) {
+        absolute_time_t to = make_timeout_time_ms(300);
+        int32_t v;
+        while (!hx711_read(&v)) {
+            if (time_reached(to)) return false;
+            watchdog_update();
+            sleep_ms(2);
+        }
+        sum += v;
+    }
+    *avg = (float)sum / n;
+    return true;
+}
+
+// Zatizeni ve smeru sipky -> hodnota KLESA, proto hmotnost = (offset - raw) / meritko.
+// Vychozi meritko z datasheetu (1 mV/V, 5 kg, zisk 128): 2^23 * 256 * 1e-3 / 5000 g = 429,5 bodu/g (+-15 %).
+static float hx_offset = 0.0f;
+static float hx_scale = 429.5f;   // bodu na gram
+static bool hx_tared = false;
+
+static void hx711_tare(void) {
+    float avg;
+    if (!hx711_read_avg(10, &avg)) { printf("Tara: HX711 neodpovida\n"); return; }
+    hx_offset = avg;
+    hx_tared = true;
+    printf("Tara: offset %.0f (kolebka musi byt prazdna)\n", hx_offset);
+}
+
+// Kalibrace: nejdriv tara bez zateze, pak polozit zavazi a zadat jeho hmotnost v gramech + Enter.
+static void hx711_calibrate(void) {
+    if (!hx_tared) { printf("Kalibrace: nejdriv tara (z) bez zateze\n"); return; }
+    printf("Kalibrace: poloz zavazi, napis jeho hmotnost v gramech a Enter (30 s): ");
+    char buf[12];
+    int n = 0;
+    absolute_time_t to = make_timeout_time_ms(30000);
+    while (!time_reached(to)) {
+        watchdog_update();
+        int c = getchar_timeout_us(10000);
+        if (c == '\r' || c == '\n') { if (n) break; else continue; }
+        if (((c >= '0' && c <= '9') || c == '.') && n < (int)sizeof buf - 1) { buf[n++] = (char)c; putchar(c); }
+    }
+    buf[n] = 0;
+    printf("\n");
+    float grams = n ? strtof(buf, NULL) : 0.0f;
+    if (grams <= 0.0f) { printf("Kalibrace zrusena\n"); return; }
+    float avg;
+    if (!hx711_read_avg(20, &avg)) { printf("Kalibrace: HX711 neodpovida\n"); return; }
+    // znamenko meritka podle toho, jestli hodnota pri zatizeni klesa (+) nebo roste (-)
+    float s = (hx_offset - avg) / grams;
+    if (fabsf(s) < 10.0f) { printf("Kalibrace: zmena jen %.0f bodu - je zavazi polozene?\n", avg - hx_offset); return; }
+    hx_scale = s;
+    printf("Kalibrace: meritko %.2f bodu/g (datasheet ~429,5), pri zatizeni hodnota %s\n",
+           fabsf(hx_scale), hx_scale > 0 ? "KLESA" : "ROSTE");
+}
 #endif
 
 // ================================================================== vypisy
@@ -236,10 +396,17 @@ static void all_off(void) {
 
 static void print_status(void) {
     printf("---\n");
+#if TEST_I2C
+    for (int i = 0; i < 2; i++) sht_print(&buses[i]);
+#endif
 #if TEST_HX711
-    int32_t hx;
-    if (hx711_read(&hx)) printf("HX711 J7: %ld\n", (long)hx);
-    else                 printf("HX711 J7: neni pripraveny (DT=1)\n");
+    float hx;
+    if (hx711_read_avg(5, &hx))
+        printf("HX711 J7: raw %.0f  ->  %.3f kg  (offset %.0f, %.2f bodu/g%s)\n", hx,
+               (hx_offset - hx) / hx_scale / 1000.0f, hx_offset, hx_scale,
+               hx_tared ? "" : ", BEZ TARY");
+    else
+        printf("HX711 J7: neodpovida (DT=1)\n");
 #endif
 #if TEST_NTC
     uint16_t raw; float r, tn = ntc_temp_c(&raw, &r);
@@ -257,15 +424,21 @@ static void print_status(void) {
 }
 
 static void print_help(void) {
-    printf("\nZapnute casti testu: zaklad%s%s%s%s\n",
+    printf("\nZapnute casti testu: zaklad%s%s%s%s%s\n",
            TEST_VENTILATORY ? ", ventilatory" : "", TEST_TOPENI ? ", topeni" : "",
-           TEST_NTC ? ", NTC" : "", TEST_HX711 ? ", HX711" : "");
+           TEST_NTC ? ", NTC" : "", TEST_HX711 ? ", HX711" : "", TEST_I2C ? ", I2C" : "");
     printf("Prikazy:\n"
            "  h  napoveda           i  info o cipu        s  stav ted\n"
            "  p  periodicky vypis zap/vyp (2 s)\n"
            "  w  Wi-Fi scan (test RM2 a anteny)\n");
 #if TEST_VENTILATORY
     printf("  f  ventilator J8   0 -> 50 -> 100 %%      e  odtah J9   0 -> 50 -> 100 %%\n");
+#endif
+#if TEST_I2C
+    printf("  c  I2C scan obou sbernic + seriove cislo SHT40\n");
+#endif
+#if TEST_HX711
+    printf("  z  tara vahy (bez zateze)    k  kalibrace zavazim (zadat gramy + Enter)\n");
 #endif
 #if TEST_TOPENI
     printf("  t  topeni J5 na %u s (znovu t = vypnout)\n", HEAT_LIMIT_MS / 1000);
@@ -304,6 +477,11 @@ int main(void) {
     gpio_set_dir(PIN_HX_DT, GPIO_IN);
 #endif
 
+#if TEST_I2C
+    for (int i = 0; i < 2; i++) { i2c_lines_check(&buses[i]); i2c_bus_init(&buses[i]); }
+    i2c_test_all();
+#endif
+
     printf("RM2:      inicializace gSPI...\n");
     if (cyw43_arch_init() == 0) {
         wifi_ok = true;
@@ -318,6 +496,9 @@ int main(void) {
 
     print_help();
     watchdog_enable(2000, true);
+#if TEST_HX711
+    hx711_tare();   // tara pri startu - zapinat s prazdnou vahou
+#endif
 
     absolute_time_t next_print = get_absolute_time();
     absolute_time_t next_led = get_absolute_time();
@@ -333,6 +514,13 @@ int main(void) {
             case 's': print_status(); break;
             case 'p': periodic = !periodic; printf("Periodicky vypis %s\n", periodic ? "ZAP" : "VYP"); break;
             case 'w': wifi_scan(); break;
+#if TEST_I2C
+            case 'c': i2c_test_all(); break;
+#endif
+#if TEST_HX711
+            case 'z': hx711_tare(); break;
+            case 'k': hx711_calibrate(); break;
+#endif
 #if TEST_VENTILATORY
             case 'f': fan_pct = next_duty(fan_pct); pwm_pin_set(PIN_FAN, fan_pct);
                       printf("Ventilator J8: %u %%\n", fan_pct); break;
