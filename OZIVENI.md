@@ -152,6 +152,28 @@ Zdroj **limit 50 mA**, zástrčku zapojit obráceně (prohodit dráty na zdroji)
 - [ ] Odběr ~0 mA, TP1 ~0 V (Q3 blokuje)
 - [ ] Po vrácení polarity deska normálně běží
 
+## 12. I2C – SHT40 (J6, J11)
+
+`TEST_I2C 1`. Na desce jsou pull-upy 4k7 (J6: R21/R22, J11: R26/R27), modul LaskaKit má většinou vlastní – nevadí.
+Pořadí pinů se na lištách liší (záměrně):
+
+| Lišta | pin 1 | pin 2 | pin 3 | pin 4 |
+|---|---|---|---|---|
+| **J6** (I2C1, SHT40 v komoře) | 3V3 | GND | **SCL** (GPIO3) | **SDA** (GPIO2) |
+| **J11** (I2C0, SHT40 venku) | 3V3 | GND | **SDA** (GPIO8) | **SCL** (GPIO9) |
+
+Kabel μŠup (LaskaKit, jako Qwiic): černý GND, červený 3V3, modrý SDA, žlutý SCL – **ověřit podle popisků na modulu**.
+Zapojovat bez napájení.
+
+- [ ] Bez čidel: `klid SDA=1 SCL=1 OK` na obou sběrnicích, scan `nic nenalezeno`
+- [ ] SHT40 na J6: scan `0x44 (SHT40)`, `OK, seriove cislo …`
+- [ ] Teplota a vlhkost odpovídají místnosti (±1 °C, ±5 %RH), dýchnutí na čidlo → RH roste
+- [ ] Totéž pro J11 (stejná adresa 0x44 nevadí – každé čidlo má vlastní sběrnici)
+- [ ] Obě čidla vedle sebe ukazují podobně (rozdíl < ~0,5 °C)
+
+Když `linka v 0` → zkrat SDA/SCL na GND, prohozené 3V3/GND na čidle nebo vadný modul.
+Když linky OK, ale scan nic → prohozené SDA/SCL (na J6 a J11 jsou obráceně!) nebo čidlo bez napájení.
+
 ---
 
 Hotovo → další krok je reálný firmware (I2C/SHT40, PID topení, MQTT).

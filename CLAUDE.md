@@ -240,6 +240,16 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
   krystal 12 000 kHz, flash JEDEC EF 40 18 (16 MB), RM2 init OK + LED D6 bliká, Wi-Fi scan OK (−52 dBm nejbližší AP),
   teplota čipu ~29 °C, ventilátory 24 V na J8 i J9 (PWM přes Q2/Q4) OK, SW1 OK, odběr s oběma ventilátory ~0,18 A @ 24 V. **Box ID desky: `92F9A8974326FCBF`.**
   Zbývá: NTC (GP28), topení (J5 + TCO), HX711, I2C/SHT40 (moduly se kupují).
+- 2026-12-02: deska běží z adaptéru ESPE 24 V (už ne z laboratorního zdroje). Do `test_desky` přidán `TEST_I2C`
+  (klidové úrovně linek, scan obou sběrnic, sériové číslo + T/RH/AH ze SHT40, příkaz `c`), návod v `OZIVENI.md` bod 12. **I2C hotové: SHT40 na J6 (I2C1) i J11 (I2C0) OK** (24,3 °C, 44 %RH).
+  **HX711 + tenzometr YZC-131 na J7 OK**: bez zátěže ~−103 400 ± 70 bodů, při zatížení změna o stovky tisíc,
+  vrací se na stejnou nulu (odhad ~400 bodů/g, kalibrace závažím až v ostrém firmwaru).
+  Zapojení červená E+, černá E−, bílá A−, zelená A+. **Zatížení ve směru šipky (dolů) → hodnota ROSTE.**
+  Kalibrace mobilem Galaxy S22 (167 g) po čerstvé táře: **518 bodů/g** (datasheet ~429,5; zatím jen jedno závaží,
+  tenzometr ještě nepřišroubovaný). Nula se za ~30 min posunula −103 400 → −92 300 (~13 g; teplo z rukou / ohýbání /
+  uchycení) → stabilitu nuly ověřit po montáži do kolébky. Test firmware: měřítko se znaménkem, hmotnost =
+  (offset − raw) / měřítko (v testu záporné), kalibrace jen v RAM (po resetu znovu `z` + `k`).
+  Zbývá oživit: NTC (GP28, pull-up 22k), topení (J5 + TCO na J13).
 - Testovací firmware pro oživení: větev FIRMWARE, `test_desky/` (přepínače částí `TEST_*` v `test_desky.c`).
 - Program pece: `C:\Users\mirac\T937\Pb-Free.exe` (VB6, nezadávat desetinná čísla), pec = CH340 COM7 na domácím PC.
 
