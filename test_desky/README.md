@@ -69,6 +69,7 @@ openocd -s <openocd>/scripts -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c 
 | `k` (HX711) | kalibrace závažím: položit, napsat hmotnost v gramech + Enter (jen v RAM) |
 | `f` / `e` (ventilátory) | ventilátor J8 / odtah J9: 0 → 50 → 100 % (PWM 25 kHz) |
 | `t` (topení) | zadat dobu 1–30 s + Enter, každou sekundu vypíše NTC; vypne se po čase, při NTC > 80 °C nebo chybě NTC (při chybě NTC vůbec nesepne); znovu `t` = vypnout |
+| `o` (topení + NTC) | regulace na teplotu NTC: cíl 25–60 °C, doba 1–15 min; okno 10 s, P regulátor, max střída 50 %, výpis každou sekundu, na konci průměrná střída a výkon (znovu `o` / `x` = stop) |
 | `x` | vše vypnout |
 | `r` | restart |
 

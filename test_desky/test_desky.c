@@ -331,6 +331,84 @@ static void heat_command(void) {
     heat_next_log = heat_started;
     printf("Topeni ZAP na %lu s (NTC limit %.0f C, znovu t = vypnout)\n", (unsigned long)sec, HEAT_MAX_NTC_C);
 }
+
+#if TEST_NTC
+// ---- Regulace na teplotu NTC (dlouhodoby test): okno 10 s, strida podle odchylky (P regulator),
+//      max 50 % (5 s topi / 5 s ne, prumer ~29 W). Konec po case, pri NTC > limit nebo chybe NTC, x / o.
+#define REG_WINDOW_MS  10000u
+#define REG_DUTY_MAX   0.5f
+#define REG_KP         0.25f   // strida na 1 C pod cilem (2 C pod cilem = 50 %)
+#define REG_MAX_MIN    15u
+static bool reg_on = false, reg_new_window;
+static float reg_target;
+static absolute_time_t reg_started, reg_end, reg_win_start, reg_next_log;
+static uint32_t reg_on_ms, reg_on_sum_ms;
+
+static void reg_stop(const char *why) {
+    heat_set(false);
+    if (!reg_on) return;
+    reg_on = false;
+    float el = absolute_time_diff_us(reg_started, get_absolute_time()) / 1e6f;
+    float duty = el > 0 ? (reg_on_sum_ms / 1000.0f) / el : 0;
+    if (duty > 1) duty = 1;
+    printf("Regulace KONEC (%s): %.0f s, prumerna strida %.0f %% (~%.0f W)\n", why, el, duty * 100, duty * 57.0f);
+}
+
+static void reg_command(void) {
+    if (reg_on) { reg_stop("rucne"); return; }
+    if (heat_on) { heat_set(false); printf("Topeni VYP\n"); }
+    printf("Regulace: cilova teplota NTC ve C (25-60) + Enter: ");
+    uint32_t t = read_number();
+    if (t < 25 || t > 60) { printf("Regulace zrusena\n"); return; }
+    printf("Regulace: doba v minutach (1-%u) + Enter: ", REG_MAX_MIN);
+    uint32_t m = read_number();
+    if (m < 1 || m > REG_MAX_MIN) { printf("Regulace zrusena\n"); return; }
+    uint16_t raw; float r, tn = ntc_temp_c(&raw, &r);
+    if (isnan(tn)) { printf("Regulace odmitnuta: NTC %s\n", r > NTC_R_OPEN ? "rozpojeno" : "zkrat"); return; }
+    if (tn > HEAT_MAX_NTC_C) { printf("Regulace odmitnuta: NTC %.1f C\n", tn); return; }
+    reg_target = (float)t;
+    reg_started = reg_win_start = reg_next_log = get_absolute_time();
+    reg_end = make_timeout_time_ms(m * 60000u);
+    reg_on_ms = reg_on_sum_ms = 0;
+    reg_new_window = true;
+    reg_on = true;
+    printf("Regulace START: cil %lu C, %lu min, okno 10 s, max strida 50 %% (x = stop)\n",
+           (unsigned long)t, (unsigned long)m);
+}
+
+static void reg_task(void) {
+    if (!reg_on) return;
+    uint16_t raw; float r, tn = ntc_temp_c(&raw, &r);
+    if (isnan(tn)) { reg_stop(r > NTC_R_OPEN ? "NTC rozpojeno" : "NTC zkrat"); return; }
+    if (tn > HEAT_MAX_NTC_C) { reg_stop("NTC nad limitem"); return; }
+    if (time_reached(reg_end)) { reg_stop("cas vyprsel"); return; }
+
+    absolute_time_t now = get_absolute_time();
+    if (reg_new_window || absolute_time_diff_us(reg_win_start, now) >= (int64_t)REG_WINDOW_MS * 1000) {
+        float duty = REG_KP * (reg_target - tn);
+        if (duty < 0) duty = 0;
+        if (duty > REG_DUTY_MAX) duty = REG_DUTY_MAX;
+        reg_on_ms = (uint32_t)(duty * REG_WINDOW_MS);
+        reg_on_sum_ms += reg_on_ms;
+        reg_win_start = now;
+        reg_new_window = false;
+    }
+    bool want = absolute_time_diff_us(reg_win_start, now) < (int64_t)reg_on_ms * 1000;
+    if (want != heat_on) heat_set(want);
+
+    if (time_reached(reg_next_log)) {
+        printf("  reg %4.0f s  NTC %5.1f C  cil %.0f  strida %3lu %%  topeni %s  cip %.1f C\n",
+               absolute_time_diff_us(reg_started, now) / 1e6, tn, reg_target,
+               (unsigned long)(reg_on_ms * 100u / REG_WINDOW_MS), heat_on ? "ZAP" : "vyp", chip_temp_c());
+        reg_next_log = delayed_by_ms(reg_next_log, 1000);
+    }
+}
+#else
+static const bool reg_on = false;
+static void reg_stop(const char *why) { (void)why; }
+static void reg_command(void) { printf("Regulace potrebuje TEST_NTC 1\n"); }
+static void reg_task(void) {}
+#endif
 #endif
 
 // ================================================================== CAST: HX711
@@ -421,6 +499,7 @@ static void all_off(void) {
     fans_off();
 #endif
 #if TEST_TOPENI
+    reg_stop("x / vse vypnout");
     heat_set(false);
 #endif
 }
@@ -473,6 +552,7 @@ static void print_help(void) {
 #endif
 #if TEST_TOPENI
     printf("  t  topeni J5, zadat dobu 1-%u s + Enter (znovu t = vypnout)\n", HEAT_LIMIT_MS / 1000);
+    printf("  o  regulace na teplotu NTC: cil 25-60 C, doba 1-%u min, max strida 50 %% (znovu o / x = stop)\n", REG_MAX_MIN);
 #endif
     printf("  x  vse vypnout        r  restart (watchdog)\n\n");
 }
@@ -559,16 +639,20 @@ int main(void) {
                       printf("Odtah J9: %u %%\n", exh_pct); break;
 #endif
 #if TEST_TOPENI
-            case 't': heat_command(); break;
+            case 't': if (reg_on) reg_stop("t"); else heat_command(); break;
+            case 'o': reg_command(); break;
 #endif
             case 'x': all_off(); printf("Vse vypnuto\n"); break;
             case 'r': printf("Restart...\n"); all_off(); watchdog_reboot(0, 0, 10); while (1) tight_loop_contents();
             default: break;
         }
 
+#if TEST_TOPENI
+        reg_task();   // regulace si NTC hlida sama
+#endif
 #if TEST_TOPENI && TEST_NTC
         // behem topeni hlidat NTC: vypnout pri prehrati nebo ztrate cidla
-        if (heat_on) {
+        if (heat_on && !reg_on) {
             uint16_t raw; float r, tn = ntc_temp_c(&raw, &r);
             if (isnan(tn) || tn > HEAT_MAX_NTC_C) {
                 heat_set(false);
@@ -582,7 +666,7 @@ int main(void) {
         }
 #endif
 #if TEST_TOPENI
-        if (heat_on && time_reached(heat_off_at)) {
+        if (heat_on && !reg_on && time_reached(heat_off_at)) {
             heat_set(false);
             printf("Topeni VYP (casovy limit)\n");
         }
@@ -605,7 +689,7 @@ int main(void) {
         }
 
 #if TEST_TOPENI
-        bool quiet = heat_on;   // behem topeni jen rychly vypis NTC (bez pomaleho cteni vahy)
+        bool quiet = heat_on || reg_on;   // behem topeni / regulace jen rychly vypis NTC (bez pomaleho cteni vahy)
 #else
         bool quiet = false;
 #endif
