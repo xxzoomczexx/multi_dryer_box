@@ -263,6 +263,15 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
   Regulace 50 °C / 10 min: náběh 33,5 → 48,6 °C za 150 s (~6 °C/min při 50 %), překmit 52,6 °C, pak 49,1–50,0 °C
   při střídě 5–14 % (3–8 W), celkem 20 % (~11 W). 29 skoků NTC hlavně při sahání na desku (breadboard); Q1 a Q3 minutu po startu na dotek jen vlažné (~30 °C, deska sama má ~28 °C), dál se nezahřívaly. Elektronika
   na dotek studená (Q1, J5, J13, jack, adaptér). Dlouhý provoz při 85 % ověří až test v boxu.
+- **Ověřit při testu boxu** (odhad 2026-12-02, neměřeno): ztráty komory při 60 °C (ΔT 38 K, ~0,2 m² stěn PETG + 10 mm XPS,
+  U ≈ 2 W/m²K) ~16 W stěnami, realisticky **20–30 W** i s víkem, přepážkou a větráním → udržování ~40–60 % střídy,
+  náběh 22 → 60 °C naplno (85 % ≈ 49 W) odhadem 15–30 min; bez izolace ~35 W (~70 %, malá rezerva). Chladič v proudu
+  5015 odhadem 70–90 °C. Ostrý firmware musí logovat střídu, T komory, T NTC → změřit skutečné W a dobu náběhu.
+- **Kabeláž topení** (2,4 A, horké prostředí): ve svorkovnicích lanko s **dutinkou**, ne pocínované (cín teče → spoj
+  povolí), dotáhnout a po prvních ohřevech dotáhnout znovu. U chladiče **silikonové / PTFE vodiče** (PVC jen 70–105 °C).
+  TCO SF129R0 je jednorázová (133 °C) → **nepájet u těla**: krimp, nebo pájet ≥ 10 mm od těla s pinzetou jako odvodem
+  tepla. Vodiče u HS50 a TCO mechanicky odlehčit (spoj nesmí nést tah). Kontrola: při topení změřit úbytek na každém spoji
+  (mV, při 2,4 A < ~20 mV = < ~8 mΩ) a po 30 min sáhnout / IR teploměr. NTC ani TCO před horkým spojem nechrání.
   **Ojedinělé skoky NTC o 3–9 °C v jednom vzorku** (26,0 / 47,3 °C…) – kontakty na breadboardu / sahání → v ostrém firmwaru
   medián + odmítnutí skoků (jinak falešné vypnutí přehřátím), NTC na pevných vodičích. Zbývá: přišroubovat HS50 s pastou (vrták + závitník M3)
   a delší topení s ventilátorem → teplota chladiče u TCO (cíl < ~110 °C).
