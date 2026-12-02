@@ -257,7 +257,14 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
 - **Topení oživeno 2026-12-02** (HS50 10,1 Ω jen položený na chladiči bez pasty, TCO SF129R0 na J13, adaptér ESPE):
   pulzy 3, 5, 10 s OK, na rezistoru plných 24 V, napájení pod zátěží klesne 24 → 23,64 V,
   **U_DS Q1 = 0,029 V** při ~2,3 A (R_DS(on) ≈ 12 mΩ, ztráta ~0,07 W) → SiS434DN při 3,3 V na gate spíná naplno.
-  Test firmware: `t` + doba 1–30 s, NTC limit 80 °C. Zbývá: přišroubovat HS50 s pastou (vrták + závitník M3)
+  Test firmware: `t` + doba 1–30 s, NTC limit 80 °C; `o` = regulace na teplotu NTC (P, okno 10 s, max střída 50 %).
+  Regulace 35 °C / 10 min (2026-12-02, HS50 položený bez pasty, NTC vedle na chladiči, bez ventilátoru): náběh 29,9 → 35 °C
+  za ~80 s, **překmit na 38,7 °C** (teplo v rezistoru dobíhá po vypnutí), pak ~35–36 °C při střídě 9–13 %, průměr 8 % (~4 W). Na dotek teplý jen rezistor (~40 °C), Q1, svorkovnice, jack, F1/Q3 a adaptér studené.
+  Regulace 50 °C / 10 min: náběh 33,5 → 48,6 °C za 150 s (~6 °C/min při 50 %), překmit 52,6 °C, pak 49,1–50,0 °C
+  při střídě 5–14 % (3–8 W), celkem 20 % (~11 W). 29 skoků NTC hlavně při sahání na desku (breadboard); minutu po startu na dotek jen vlažné (~30 °C). Elektronika
+  na dotek studená (Q1, J5, J13, jack, adaptér). Dlouhý provoz při 85 % ověří až test v boxu.
+  **Ojedinělé skoky NTC o 3–9 °C v jednom vzorku** (26,0 / 47,3 °C…) – kontakty na breadboardu / sahání → v ostrém firmwaru
+  medián + odmítnutí skoků (jinak falešné vypnutí přehřátím), NTC na pevných vodičích. Zbývá: přišroubovat HS50 s pastou (vrták + závitník M3)
   a delší topení s ventilátorem → teplota chladiče u TCO (cíl < ~110 °C).
 - Testovací firmware pro oživení: větev FIRMWARE, `test_desky/` (přepínače částí `TEST_*` v `test_desky.c`).
 - Program pece: `C:\Users\mirac\T937\Pb-Free.exe` (VB6, nezadávat desetinná čísla), pec = CH340 COM7 na domácím PC.
