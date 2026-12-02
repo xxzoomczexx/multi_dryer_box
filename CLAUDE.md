@@ -249,7 +249,11 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
   tenzometr ještě nepřišroubovaný). Nula se za ~30 min posunula −103 400 → −92 300 (~13 g; teplo z rukou / ohýbání /
   uchycení) → stabilitu nuly ověřit po montáži do kolébky. Test firmware: měřítko se znaménkem, hmotnost =
   (offset − raw) / měřítko (v testu záporné), kalibrace jen v RAM (po resetu znovu `z` + `k`).
-  Zbývá oživit: NTC (GP28, pull-up 22k), topení (J5 + TCO na J13).
+  **NTC 100k na GP28 (J12 pin 13, pull-up 22k k pinu 1, NTC k pinu 2) OK**: ADC ~3346 → ~98 kΩ → 25,4 °C
+  (SHT40 dříve 24,3 °C), v prstech 35,5 °C. **Rozpojené NTC dává ADC jen ~3941, ne 4095**, přitom napětí na J12 pin 13
+  je 3,309 V (pull-up 20k + 2k na breadboardu) → žádný únik, nejspíš se vzorkovací kondenzátor ADC nestihne nabít přes 22k
+  → doporučeno 100 nF mezi pin 13 a GND (jako C26 u GPIO26), zatím neověřeno. Rozpojení se detekuje podle odporu (> 400 kΩ = rozpojeno, < 100 Ω = zkrat), ne podle
+  raw ≥ 4080. Test topení teď odmítne topit při chybě NTC a během topení ho hlídá. Zbývá oživit: topení (J5 + TCO na J13).
 - Testovací firmware pro oživení: větev FIRMWARE, `test_desky/` (přepínače částí `TEST_*` v `test_desky.c`).
 - Program pece: `C:\Users\mirac\T937\Pb-Free.exe` (VB6, nezadávat desetinná čísla), pec = CH340 COM7 na domácím PC.
 
