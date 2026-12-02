@@ -55,6 +55,8 @@
 #define NTC_PULLUP     22000.0f
 #define NTC_R25        100000.0f
 #define NTC_B          3950.0f
+#define NTC_R_OPEN     400000.0f   // nad tim = rozpojene cidlo
+#define NTC_R_SHORT    100.0f      // pod tim = zkrat
 
 #define FAN_PWM_WRAP   5999u         // 150 MHz / 6000 = 25 kHz
 #define HEAT_LIMIT_MS  10000u        // topeni max 10 s na jeden prikaz
@@ -176,9 +178,11 @@ static float ntc_temp_c(uint16_t *raw_out, float *r_out) {
     for (int i = 0; i < 16; i++) s += adc_read();
     uint16_t raw = (uint16_t)(s / 16);
     *raw_out = raw;
-    if (raw >= 4080 || raw <= 15) { *r_out = NAN; return NAN; }
-    float r = NTC_PULLUP * (float)raw / (4095.0f - (float)raw);
+    // Rozpojene NTC neda plnych 4095 (namereno 3943 = "570 kohm"), proto prah podle odporu:
+    // > 400 kohm (= pod ~-3 C) bereme jako rozpojeno, < 100 ohm (= nad ~300 C) jako zkrat.
+    float r = raw >= 4095 ? INFINITY : NTC_PULLUP * (float)raw / (4095.0f - (float)raw);
     *r_out = r;
+    if (r > NTC_R_OPEN || r < NTC_R_SHORT) return NAN;
     return 1.0f / (1.0f / 298.15f + logf(r / NTC_R25) / NTC_B) - 273.15f;
 }
 #endif
@@ -292,7 +296,11 @@ static void heat_command(void) {
     if (heat_on) { heat_set(false); printf("Topeni VYP\n"); return; }
 #if TEST_NTC
     uint16_t raw; float r, tn = ntc_temp_c(&raw, &r);
-    if (!isnan(tn) && tn > HEAT_MAX_NTC_C) {
+    if (isnan(tn)) {   // rozpojene / zkratovane cidlo = nevime teplotu -> netopit
+        printf("Topeni odmitnuto: NTC %s\n", r > NTC_R_OPEN ? "rozpojeno" : "zkrat");
+        return;
+    }
+    if (tn > HEAT_MAX_NTC_C) {
         printf("Topeni odmitnuto: NTC %.1f C > %.0f C\n", tn, HEAT_MAX_NTC_C);
         return;
     }
@@ -410,7 +418,7 @@ static void print_status(void) {
 #endif
 #if TEST_NTC
     uint16_t raw; float r, tn = ntc_temp_c(&raw, &r);
-    if (isnan(tn)) printf("NTC GP28: ADC %4u -> %s\n", raw, raw >= 4080 ? "rozpojeno" : "zkrat");
+    if (isnan(tn)) printf("NTC GP28: ADC %4u -> %s\n", raw, r > NTC_R_OPEN ? "rozpojeno" : "zkrat");
     else           printf("NTC GP28: ADC %4u -> %.0f ohm -> %.1f C\n", raw, r, tn);
 #endif
 #if TEST_VENTILATORY
@@ -535,6 +543,17 @@ int main(void) {
             default: break;
         }
 
+#if TEST_TOPENI && TEST_NTC
+        // behem topeni hlidat NTC: vypnout pri prehrati nebo ztrate cidla
+        if (heat_on) {
+            uint16_t raw; float r, tn = ntc_temp_c(&raw, &r);
+            if (isnan(tn) || tn > HEAT_MAX_NTC_C) {
+                heat_set(false);
+                if (isnan(tn)) printf("Topeni VYP: NTC %s\n", r > NTC_R_OPEN ? "rozpojeno" : "zkrat");
+                else           printf("Topeni VYP: NTC %.1f C > %.0f C\n", tn, HEAT_MAX_NTC_C);
+            }
+        }
+#endif
 #if TEST_TOPENI
         if (heat_on && time_reached(heat_off_at)) {
             heat_set(false);
