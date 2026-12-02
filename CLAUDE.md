@@ -261,7 +261,7 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
   Regulace 35 °C / 10 min (2026-12-02, HS50 položený bez pasty, NTC vedle na chladiči, bez ventilátoru): náběh 29,9 → 35 °C
   za ~80 s, **překmit na 38,7 °C** (teplo v rezistoru dobíhá po vypnutí), pak ~35–36 °C při střídě 9–13 %, průměr 8 % (~4 W). Na dotek teplý jen rezistor (~40 °C), Q1, svorkovnice, jack, F1/Q3 a adaptér studené.
   Regulace 50 °C / 10 min: náběh 33,5 → 48,6 °C za 150 s (~6 °C/min při 50 %), překmit 52,6 °C, pak 49,1–50,0 °C
-  při střídě 5–14 % (3–8 W), celkem 20 % (~11 W). 29 skoků NTC hlavně při sahání na desku (breadboard); minutu po startu na dotek jen vlažné (~30 °C). Elektronika
+  při střídě 5–14 % (3–8 W), celkem 20 % (~11 W). 29 skoků NTC hlavně při sahání na desku (breadboard); Q1 a Q3 minutu po startu na dotek jen vlažné (~30 °C, deska sama má ~28 °C), dál se nezahřívaly. Elektronika
   na dotek studená (Q1, J5, J13, jack, adaptér). Dlouhý provoz při 85 % ověří až test v boxu.
   **Ojedinělé skoky NTC o 3–9 °C v jednom vzorku** (26,0 / 47,3 °C…) – kontakty na breadboardu / sahání → v ostrém firmwaru
   medián + odmítnutí skoků (jinak falešné vypnutí přehřátím), NTC na pevných vodičích. Zbývá: přišroubovat HS50 s pastou (vrták + závitník M3)
