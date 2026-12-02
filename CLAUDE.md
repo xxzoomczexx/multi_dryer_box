@@ -267,6 +267,11 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
   U ≈ 2 W/m²K) ~16 W stěnami, realisticky **20–30 W** i s víkem, přepážkou a větráním → udržování ~40–60 % střídy,
   náběh 22 → 60 °C naplno (85 % ≈ 49 W) odhadem 15–30 min; bez izolace ~35 W (~70 %, malá rezerva). Chladič v proudu
   5015 odhadem 70–90 °C. Ostrý firmware musí logovat střídu, T komory, T NTC → změřit skutečné W a dobu náběhu.
+- **Ostrý firmware – hlídání účinnosti topení** (jako thermal runaway u 3D tiskáren): topí naplno a teplota za čas
+  neroste (např. < 2 °C / 5 min) nebo cíl nedosažen do ~45 min → chyba přes MQTT. Rozlišit podle NTC a SHT40:
+  chladič horký + komora studená = stojí cirkulační ventilátor (vypnout); chladič studený při topení = netopí
+  (TCO, vodič, Q1 – vypnout); obojí roste pomalu = velké ztráty (víko, izolace, odtah) → topit dál, hlásit „nedosahuje cíle“.
+  Kdyby výkon reálně nestačil: nejdřív izolace / těsnění, pak menší R (např. 8,2 Ω ≈ 70 W – přepočítat konektory a TCO).
 - **Kabeláž topení** (2,4 A, horké prostředí): ve svorkovnicích lanko s **dutinkou**, ne pocínované (cín teče → spoj
   povolí), dotáhnout a po prvních ohřevech dotáhnout znovu. U chladiče **silikonové / PTFE vodiče** (PVC jen 70–105 °C).
   TCO SF129R0 je jednorázová (133 °C) → **nepájet u těla**: krimp, nebo pájet ≥ 10 mm od těla s pinzetou jako odvodem
