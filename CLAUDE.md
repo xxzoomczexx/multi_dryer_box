@@ -263,6 +263,9 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
   Regulace 50 °C / 10 min: náběh 33,5 → 48,6 °C za 150 s (~6 °C/min při 50 %), překmit 52,6 °C, pak 49,1–50,0 °C
   při střídě 5–14 % (3–8 W), celkem 20 % (~11 W). 29 skoků NTC hlavně při sahání na desku (breadboard); Q1 a Q3 minutu po startu na dotek jen vlažné (~30 °C, deska sama má ~28 °C), dál se nezahřívaly. Elektronika
   na dotek studená (Q1, J5, J13, jack, adaptér). Dlouhý provoz při 85 % ověří až test v boxu.
+  Úbytky na pájených spojích HS50 a TCO při 2,4 A: 9–23 mV (4–10 mΩ) = OK. Stress test 1 min a 2 min naplno
+  (2× `t 60`) OK, NTC na chladiči max ~60–65 °C (odhad +30 °C sedí). Půl hodiny naplno na stole bez ventilátoru ne
+  (chladič by se ustálil ~110–140 °C → TCO) – dlouhý test až s přišroubovaným HS50, ventilátorem, v boxu s regulací.
 - **Ověřit při testu boxu** (odhad 2026-12-02, neměřeno): ztráty komory při 60 °C (ΔT 38 K, ~0,2 m² stěn PETG + 10 mm XPS,
   U ≈ 2 W/m²K) ~16 W stěnami, realisticky **20–30 W** i s víkem, přepážkou a větráním → udržování ~40–60 % střídy,
   náběh 22 → 60 °C naplno (85 % ≈ 49 W) odhadem 15–30 min; bez izolace ~35 W (~70 %, malá rezerva). Chladič v proudu
