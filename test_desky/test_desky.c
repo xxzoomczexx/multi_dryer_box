@@ -13,7 +13,7 @@
 
 // ================= PREPINACE CASTI TESTU =================
 #define TEST_VENTILATORY  1   // J8 ventilator (GPIO13) + J9 odtah (GPIO12), prikazy f / e
-#define TEST_TOPENI       0   // J5 topeni (GPIO14) na 10 s, prikaz t  - az bude topne teleso + TCO na J13
+#define TEST_TOPENI       1   // J5 topeni (GPIO14) na zadanou dobu (max 30 s), prikaz t - jen s TCO na J13
 #define TEST_NTC          1   // NTC 100k na GP28 (J12), pull-up 22k k 3V3 mimo desku
 #define TEST_HX711        1  // HX711 na J7 (GPIO4 DT, GPIO5 SCK)
 #define TEST_I2C          1   // SHT40 na J6 (I2C1: GPIO2 SDA, GPIO3 SCL) a J11 (I2C0: GPIO8 SDA, GPIO9 SCL), prikaz c
@@ -59,8 +59,8 @@
 #define NTC_R_SHORT    100.0f      // pod tim = zkrat
 
 #define FAN_PWM_WRAP   5999u         // 150 MHz / 6000 = 25 kHz
-#define HEAT_LIMIT_MS  10000u        // topeni max 10 s na jeden prikaz
-#define HEAT_MAX_NTC_C 100.0f        // nad touto teplotou NTC topeni nepusti
+#define HEAT_LIMIT_MS  30000u        // topeni max 30 s na jeden prikaz (doba se zadava)
+#define HEAT_MAX_NTC_C 80.0f         // nad touto teplotou NTC topeni nepusti / vypne (rezistor zatim neprisroubovany)
 
 static bool wifi_ok = false;
 static bool periodic = true;
@@ -174,6 +174,9 @@ static void fans_off(void) {
 // NTC proti GND, pull-up k 3V3. Vraci NAN pri rozpojeni / zkratu.
 static float ntc_temp_c(uint16_t *raw_out, float *r_out) {
     adc_select_input(ADC_CH_NTC);
+    // Vzorkovaci kondenzator ADC drzi napeti predchoziho kanalu (teplota cipu ~0,7 V) a pres 22k
+    // se nestihne prebit -> prvni prevody vychazi nizko (~3 C navic). Prvnich 64 prevodu zahodit.
+    for (int i = 0; i < 64; i++) (void)adc_read();
     uint32_t s = 0;
     for (int i = 0; i < 16; i++) s += adc_read();
     uint16_t raw = (uint16_t)(s / 16);
@@ -284,16 +287,33 @@ static void i2c_test_all(void) {
 // ================================================================== CAST: topeni
 #if TEST_TOPENI
 static bool heat_on = false;
-static absolute_time_t heat_off_at;
+static absolute_time_t heat_off_at, heat_started, heat_next_log;
 
 static void heat_set(bool on) {
     heat_on = on;
     gpio_put(PIN_HEAT, on);
-    if (on) heat_off_at = make_timeout_time_ms(HEAT_LIMIT_MS);
+}
+
+// Precte cele cislo z terminalu (cislice + Enter), 0 = zruseno / timeout 30 s
+static uint32_t read_number(void) {
+    uint32_t v = 0;
+    int n = 0;
+    absolute_time_t to = make_timeout_time_ms(30000);
+    while (!time_reached(to)) {
+        watchdog_update();
+        int c = getchar_timeout_us(10000);
+        if (c == '\r' || c == '\n') { if (n) break; else continue; }
+        if (c >= '0' && c <= '9' && n < 5) { v = v * 10 + (uint32_t)(c - '0'); n++; putchar(c); }
+    }
+    printf("\n");
+    return v;
 }
 
 static void heat_command(void) {
-    if (heat_on) { heat_set(false); printf("Topeni VYP\n"); return; }
+    if (heat_on) { heat_set(false); printf("Topeni VYP (rucne)\n"); return; }
+    printf("Topeni: doba v sekundach (1-%u) + Enter: ", HEAT_LIMIT_MS / 1000);
+    uint32_t sec = read_number();
+    if (sec == 0 || sec > HEAT_LIMIT_MS / 1000) { printf("Topeni zruseno\n"); return; }
 #if TEST_NTC
     uint16_t raw; float r, tn = ntc_temp_c(&raw, &r);
     if (isnan(tn)) {   // rozpojene / zkratovane cidlo = nevime teplotu -> netopit
@@ -306,7 +326,10 @@ static void heat_command(void) {
     }
 #endif
     heat_set(true);
-    printf("Topeni ZAP na %u s (jisti F1 4 A, TCO na J13 musi byt zapojena)\n", HEAT_LIMIT_MS / 1000);
+    heat_started = get_absolute_time();
+    heat_off_at = make_timeout_time_ms(sec * 1000);
+    heat_next_log = heat_started;
+    printf("Topeni ZAP na %lu s (NTC limit %.0f C, znovu t = vypnout)\n", (unsigned long)sec, HEAT_MAX_NTC_C);
 }
 #endif
 
@@ -449,7 +472,7 @@ static void print_help(void) {
     printf("  z  tara vahy (bez zateze)    k  kalibrace zavazim (zadat gramy + Enter)\n");
 #endif
 #if TEST_TOPENI
-    printf("  t  topeni J5 na %u s (znovu t = vypnout)\n", HEAT_LIMIT_MS / 1000);
+    printf("  t  topeni J5, zadat dobu 1-%u s + Enter (znovu t = vypnout)\n", HEAT_LIMIT_MS / 1000);
 #endif
     printf("  x  vse vypnout        r  restart (watchdog)\n\n");
 }
@@ -551,6 +574,10 @@ int main(void) {
                 heat_set(false);
                 if (isnan(tn)) printf("Topeni VYP: NTC %s\n", r > NTC_R_OPEN ? "rozpojeno" : "zkrat");
                 else           printf("Topeni VYP: NTC %.1f C > %.0f C\n", tn, HEAT_MAX_NTC_C);
+            } else if (time_reached(heat_next_log)) {   // prubeh teploty kazdou sekundu
+                printf("  topi %4.1f s  NTC %.1f C\n",
+                       absolute_time_diff_us(heat_started, get_absolute_time()) / 1e6, tn);
+                heat_next_log = delayed_by_ms(heat_next_log, 1000);
             }
         }
 #endif
@@ -577,7 +604,12 @@ int main(void) {
             next_led = make_timeout_time_ms(500);
         }
 
-        if (periodic && time_reached(next_print)) {
+#if TEST_TOPENI
+        bool quiet = heat_on;   // behem topeni jen rychly vypis NTC (bez pomaleho cteni vahy)
+#else
+        bool quiet = false;
+#endif
+        if (periodic && !quiet && time_reached(next_print)) {
             print_status();
             next_print = make_timeout_time_ms(2000);
         }
