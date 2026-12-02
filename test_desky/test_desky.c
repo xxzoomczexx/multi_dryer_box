@@ -13,7 +13,7 @@
 
 // ================= PREPINACE CASTI TESTU =================
 #define TEST_VENTILATORY  1   // J8 ventilator (GPIO13) + J9 odtah (GPIO12), prikazy f / e
-#define TEST_TOPENI       1   // J5 topeni (GPIO14) na zadanou dobu (max 30 s), prikaz t - jen s TCO na J13
+#define TEST_TOPENI       1   // J5 topeni (GPIO14) na zadanou dobu (max 60 s), prikaz t - jen s TCO na J13
 #define TEST_NTC          1   // NTC 100k na GP28 (J12), pull-up 22k k 3V3 mimo desku
 #define TEST_HX711        1  // HX711 na J7 (GPIO4 DT, GPIO5 SCK)
 #define TEST_I2C          1   // SHT40 na J6 (I2C1: GPIO2 SDA, GPIO3 SCL) a J11 (I2C0: GPIO8 SDA, GPIO9 SCL), prikaz c
@@ -59,7 +59,7 @@
 #define NTC_R_SHORT    100.0f      // pod tim = zkrat
 
 #define FAN_PWM_WRAP   5999u         // 150 MHz / 6000 = 25 kHz
-#define HEAT_LIMIT_MS  30000u        // topeni max 30 s na jeden prikaz (doba se zadava)
+#define HEAT_LIMIT_MS  60000u        // topeni max 60 s na jeden prikaz (doba se zadava)
 #define HEAT_MAX_NTC_C 80.0f         // nad touto teplotou NTC topeni nepusti / vypne (rezistor zatim neprisroubovany)
 
 static bool wifi_ok = false;

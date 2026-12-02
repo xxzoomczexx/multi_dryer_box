@@ -11,7 +11,7 @@ Nahoře v `test_desky.c` jsou přepínače – část, kterou zrovna máš přip
 | Přepínač | Výchozí | Co testuje |
 |---|---|---|
 | `TEST_VENTILATORY` | 1 | J8 ventilátor (GPIO13) + J9 odtah (GPIO12), příkazy `f` / `e` |
-| `TEST_TOPENI` | 1 | J5 topení (GPIO14) na zadanou dobu 1–30 s, příkaz `t` – jen s TCO na J13 |
+| `TEST_TOPENI` | 1 | J5 topení (GPIO14) na zadanou dobu 1–60 s, příkaz `t` – jen s TCO na J13 |
 | `TEST_NTC` | 1 | NTC 100k na GP28 (J12), pull-up 22k k 3V3 mimo desku |
 | `TEST_HX711` | 1 | HX711 na J7 (GPIO4 DT, GPIO5 SCK) |
 | `TEST_I2C` | 1 | SHT40 na J6 (I2C1: GPIO2 SDA, GPIO3 SCL) a J11 (I2C0: GPIO8 SDA, GPIO9 SCL), příkaz `c` |
@@ -68,7 +68,7 @@ openocd -s <openocd>/scripts -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c 
 | `z` (HX711) | tára váhy (bez zátěže; dělá se i automaticky po startu) |
 | `k` (HX711) | kalibrace závažím: položit, napsat hmotnost v gramech + Enter (jen v RAM) |
 | `f` / `e` (ventilátory) | ventilátor J8 / odtah J9: 0 → 50 → 100 % (PWM 25 kHz) |
-| `t` (topení) | zadat dobu 1–30 s + Enter, každou sekundu vypíše NTC; vypne se po čase, při NTC > 80 °C nebo chybě NTC (při chybě NTC vůbec nesepne); znovu `t` = vypnout |
+| `t` (topení) | zadat dobu 1–60 s + Enter, každou sekundu vypíše NTC; vypne se po čase, při NTC > 80 °C nebo chybě NTC (při chybě NTC vůbec nesepne); znovu `t` = vypnout |
 | `o` (topení + NTC) | regulace na teplotu NTC: cíl 25–60 °C, doba 1–15 min; okno 10 s, P regulátor, max střída 50 %, výpis každou sekundu, na konci průměrná střída a výkon (znovu `o` / `x` = stop) |
 | `x` | vše vypnout |
 | `r` | restart |
