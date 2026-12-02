@@ -253,7 +253,12 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
   (SHT40 dříve 24,3 °C), v prstech 35,5 °C. **Rozpojené NTC dává ADC jen ~3941, ne 4095**, přitom napětí na J12 pin 13
   je 3,309 V (pull-up 20k + 2k na breadboardu) → žádný únik, nejspíš se vzorkovací kondenzátor ADC nestihne nabít přes 22k
   → doporučeno 100 nF mezi pin 13 a GND (jako C26 u GPIO26), zatím neověřeno. Rozpojení se detekuje podle odporu (> 400 kΩ = rozpojeno, < 100 Ω = zkrat), ne podle
-  raw ≥ 4080. Test topení teď odmítne topit při chybě NTC a během topení ho hlídá. Zbývá oživit: topení (J5 + TCO na J13).
+  raw ≥ 4080. Test topení teď odmítne topit při chybě NTC a během topení ho hlídá.
+- **Topení oživeno 2026-12-02** (HS50 10,1 Ω jen položený na chladiči bez pasty, TCO SF129R0 na J13, adaptér ESPE):
+  pulzy 3, 5, 10 s OK, na rezistoru plných 24 V, napájení pod zátěží klesne 24 → 23,64 V,
+  **U_DS Q1 = 0,029 V** při ~2,3 A (R_DS(on) ≈ 12 mΩ, ztráta ~0,07 W) → SiS434DN při 3,3 V na gate spíná naplno.
+  Test firmware: `t` + doba 1–30 s, NTC limit 80 °C. Zbývá: přišroubovat HS50 s pastou (vrták + závitník M3)
+  a delší topení s ventilátorem → teplota chladiče u TCO (cíl < ~110 °C).
 - Testovací firmware pro oživení: větev FIRMWARE, `test_desky/` (přepínače částí `TEST_*` v `test_desky.c`).
 - Program pece: `C:\Users\mirac\T937\Pb-Free.exe` (VB6, nezadávat desetinná čísla), pec = CH340 COM7 na domácím PC.
 

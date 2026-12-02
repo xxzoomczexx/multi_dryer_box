@@ -134,7 +134,8 @@ Zdroj: limit **3 A**. Zapojení J5: pin 2 = +24 V (přes J13), pin 1 = spínaná
 - [ ] Před zapnutím zdroje topení vypnuté (R15)
 - [ ] `t` → topí 10 s a samo se vypne (`Topeni VYP (casovy limit)`)
 - [ ] Proud během topení ______ A (čeká se stálých ~2,4 A, bez náběhového rázu)
-- [ ] **U_DS Q1** během topení (měřit mezi J5 pin 1 a GND): ______ V (< ~0,2 V = OK, Q1 je při 3,3 V na hraně)
+- [ ] **U_DS Q1** během topení (měřit mezi J5 pin 1 = svorka „−“ a GND, ne „+“!): ______ V (< ~0,2 V = OK, Q1 je při 3,3 V na hraně)
+      – 2026-12-02 naměřeno **0,029 V** (na svorce „+“ je pod zátěží ~23,6 V – pokles napájení, ne U_DS)
 - [ ] Q1 po několika pulzech jen vlažný
 - [ ] Teplota chladiče u TCO po delším provozu (cíl < ~110 °C) – změří se později s reálným firmwarem
 
