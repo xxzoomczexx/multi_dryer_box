@@ -65,6 +65,16 @@ Když druhá větev není na disku:
 - Malý text jen `--text` #93a1a1 / `--head` #eee8d5 (kontrast); žlutá/azurová jen velké nápisy a čísla, oranžová/červená
   jen tvary. Štítky stavu nesou význam tvarem (`.tag-drying` trojúhelník, nečinný čtverec, `.tag-storing` kosočtverec,
   `.tag-error` výstražný trojúhelník) – barvoslepí je rozliší.
+- Horní lišta (2026-12-19, přání uživatele) = titulkový pruh okna Windows 95 přes celou šířku, přilepený nahoře
+  (`header.titlebar.appbar`, `position: sticky`): azurový pruh, tmavý trojúhelník + „Sušička filamentu“, vpravo stav
+  připojení (štítek s tmavým pozadím) a ozubené kolečko. Pod 480 px má štítek jen tvar a barvu (text zůstává pro čtečky).
+  Blikající kurzor `_` za nadpisem uživatel nechtěl → odstraněn. **Uživateli připadají plovoucí „dlaždice/destičky“
+  jako od AI** – raději prvky oken Win95 (titulkové pruhy, plastické hrany) než volně položené panely.
+- Karta boxu (2026-12-19) = okno Win95: `section.drybox-card.card.raised[data-state]` → `.titlebar.card-bar` (název,
+  tlačítko nastavení, výběr materiálu), `.card-body` (chyba, váha/teplota/vlhkost, dva rámečky `fieldset.group`
+  „Sušení“ a „Box“ s řádky `.prop`, graf, hlavní tlačítko) a `.statusbar` dole (štítek stavu + ID). Barva pruhu podle
+  `data-state` (nastavuje `processTelemetry` přes `ui.root`): suší/skladuje = azurová (aktivní okno), nečinný = šedá
+  `--line` (neaktivní okno), chyba = červená. JS hledá prvky podle tříd `box-*` a `tile-val` – při úpravách zachovat.
 - Modály se posouvají (`.modal` overflow-y auto + `.window` margin auto), ověřeno 320–1280 px přes Playwright + Brave.
 
 ## Nasazení a testování
