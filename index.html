@@ -85,7 +85,7 @@
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1.5">Broker URL (Secure WebSocket)</label>
-                    <input type="text" id="mqttBroker" placeholder="wss://test.mosquitto.org:8081/mqtt" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
+                    <input type="text" id="mqttBroker" placeholder="wss://rpi4.example.ts.net:8447/mqtt" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
                     <p class="text-xs text-slate-500 mt-1">Musí začínat na wss:// pro bezpečné spojení</p>
                 </div>
                 <div>
@@ -116,6 +116,73 @@
         </div>
     </div>
 
+    <!-- Modální okno: nastavení sušení konkrétního boxu -->
+    <div id="boxConfigModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex justify-center items-center p-4">
+        <div class="bg-cardBg p-6 sm:p-8 rounded-2xl w-full max-w-md shadow-2xl border border-slate-700">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Nastavení sušení</h2>
+                    <div id="cfgBoxId" class="font-mono text-xs text-slate-500 mt-1"></div>
+                </div>
+                <button onclick="closeBoxConfig()" class="text-slate-400 hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Název boxu</label>
+                    <input type="text" id="cfgName" maxlength="20" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Materiál</label>
+                    <select id="cfgMaterial" onchange="applyProfileToForm()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"></select>
+                    <p id="cfgProfileHint" class="text-xs text-slate-500 mt-1"></p>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1.5">Teplota (°C)</label>
+                        <input type="number" id="cfgTemp" min="30" max="65" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1.5">Délka (h)</label>
+                        <input type="number" id="cfgHours" min="0" max="72" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        <p class="text-xs text-slate-500 mt-1">0 = bez omezení</p>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Po dosušení</label>
+                    <select id="cfgAfter" onchange="document.getElementById('cfgStoreWrap').classList.toggle('hidden', this.value !== 'store')" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        <option value="off">Vypnout ohřev</option>
+                        <option value="store">Skladovat (udržovací teplota)</option>
+                    </select>
+                </div>
+                <div id="cfgStoreWrap" class="hidden">
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Teplota skladování (°C)</label>
+                    <input type="number" id="cfgStoreTemp" min="30" max="45" step="1" value="35" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                </div>
+                <div class="border-t border-slate-700 pt-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-sm font-medium text-slate-300">Váha</label>
+                        <span id="cfgScaleState" class="text-xs text-slate-500"></span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="sendTare()" class="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-semibold py-2.5 rounded-xl transition-colors">Tárovat (prázdná)</button>
+                        <div class="flex gap-2">
+                            <input type="number" id="cfgCalGrams" min="10" max="5000" placeholder="g závaží" class="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500">
+                            <button onclick="sendCalibrate()" class="shrink-0 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-semibold px-3 rounded-xl transition-colors">Kalibrovat</button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Tára: kolébka bez cívky. Kalibrace: po táře polož závaží známé hmotnosti.</p>
+                </div>
+                <p id="cfgError" class="hidden text-sm text-red-400"></p>
+                <div class="grid grid-cols-2 gap-3 pt-4">
+                    <button onclick="saveBoxConfig(false)" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-semibold py-3 rounded-xl transition-colors">Uložit</button>
+                    <button onclick="saveBoxConfig(true)" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 rounded-xl transition-colors shadow-lg shadow-blue-500/30">Uložit a spustit</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Mřížka pro dynamicky generované karty boxů -->
     <div id="dryboxGrid" class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <!-- Karty se automaticky přidají sem -->
@@ -131,17 +198,20 @@
 
             <!-- Hlavička karty s ID, statusem a typem materiálu -->
             <div class="flex justify-between items-start relative z-30">
-                <div>
-                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
-                        Box <span class="box-id text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">?</span>
-                    </h3>
+                <div class="min-w-0">
+                    <h3 class="box-name text-xl font-bold text-white truncate">Box</h3>
+                    <div class="mt-1"><span class="box-id font-mono text-[11px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded-md border border-blue-500/20">?</span></div>
                     <div class="text-sm font-medium text-slate-400 flex items-center gap-2 mt-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-slate-500 box-status-dot"></span>
                         <span class="box-status capitalize">Čeká na data</span>
                     </div>
                 </div>
-                <!-- Výběr materiálu s dropdown menu -->
-                <div class="relative z-40">
+                <!-- Výběr materiálu s dropdown menu + nastavení boxu -->
+                <div class="relative z-40 flex items-start gap-2 shrink-0">
+                    <button type="button" class="box-config-btn p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-400 hover:text-white transition-all cursor-pointer" title="Nastavení sušení">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                    </button>
+                    <div class="relative">
                     <button type="button" class="box-type-btn bg-slate-900 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-sm font-bold tracking-wide text-slate-300 hover:text-white shadow-inner flex items-center gap-1.5 transition-all cursor-pointer group" title="Změnit typ materiálu">
                         <span class="box-type">---</span>
                         <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-300 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -163,7 +233,15 @@
                             <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="HIPS">HIPS</button>
                         </div>
                     </div>
+                    </div>
                 </div>
+            </div>
+
+            <!-- Chyba (topení vypnuto) -->
+            <div class="box-error hidden relative z-10 bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl px-4 py-3">
+                <div class="font-bold">Chyba – topení vypnuto</div>
+                <div class="box-error-msg"></div>
+                <div class="text-xs text-red-400/70 mt-1">Po odstranění příčiny potvrď tlačítkem dole.</div>
             </div>
 
             <!-- Hlavní sekce metrik (Váha velkým, Teplota a Vlhkost vedle) -->
@@ -190,6 +268,38 @@
                 </div>
             </div>
 
+            <!-- Profil sušení: cíl, časovač, skladování -->
+            <div class="grid grid-cols-3 gap-2 relative z-10 text-center">
+                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Cíl</div>
+                    <div class="text-sm font-bold text-orange-300"><span class="box-target">--</span> °C</div>
+                </div>
+                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider box-timer-label">Délka</div>
+                    <div class="text-sm font-bold text-slate-200 box-timer">--</div>
+                </div>
+                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Potom</div>
+                    <div class="text-sm font-bold text-slate-200 box-after">--</div>
+                </div>
+            </div>
+
+            <!-- Topení, ventilace, okolí -->
+            <div class="grid grid-cols-3 gap-2 relative z-10 text-center">
+                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Topení</div>
+                    <div class="text-sm font-bold text-slate-200 box-heater">--</div>
+                </div>
+                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Ventilace</div>
+                    <div class="text-sm font-bold text-slate-200 box-fans">--</div>
+                </div>
+                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Venku</div>
+                    <div class="text-sm font-bold text-slate-200 box-outside">--</div>
+                </div>
+            </div>
+
             <!-- Graf historie váhy -->
             <div class="h-36 w-full mt-2 relative z-10 bg-slate-900/50 rounded-xl p-2 border border-slate-800">
                 <canvas class="box-chart"></canvas>
@@ -207,6 +317,8 @@
     <script>
         // Globální instance MQTT klienta a stav boxů
         let mqttClient = null;
+        // Heslo účtu "dashboard" doplní nasazení na Raspberry Pi (v gitu zůstává prázdné)
+        const DEFAULT_MQTT_PASS = '';
         const activeBoxes = {}; // Formát: { id: { dataHistory: [], chart: Chart, elements: DOM } }
 
         // Inicializace při načtení stránky
@@ -257,11 +369,15 @@
 
         function loadSettings() {
             // Načtení z localStorage nebo výchozí hodnoty
-            document.getElementById('mqttBroker').value = localStorage.getItem('mqttBroker') || 'wss://test.mosquitto.org:8081/mqtt';
+            // Na Raspberry Pi je broker na stejné adrese jako dashboard (/mqtt),
+            // na GitHub Pages se adresa brokeru zadává ručně v nastavení.
+            const servedFromPi = location.protocol === 'https:' && !location.hostname.endsWith('github.io');
+            const defaultBroker = servedFromPi ? ('wss://' + location.host + '/mqtt') : '';
+            document.getElementById('mqttBroker').value = localStorage.getItem('mqttBroker') || defaultBroker;
             document.getElementById('mqttTopic').value = localStorage.getItem('mqttTopic') || 'drybox/status/#';
             document.getElementById('mqttCmdTopic').value = localStorage.getItem('mqttCmdTopic') || 'drybox/commands';
-            document.getElementById('mqttUser').value = localStorage.getItem('mqttUser') || '';
-            document.getElementById('mqttPass').value = localStorage.getItem('mqttPass') || '';
+            document.getElementById('mqttUser').value = localStorage.getItem('mqttUser') || 'dashboard';
+            document.getElementById('mqttPass').value = localStorage.getItem('mqttPass') || DEFAULT_MQTT_PASS;
         }
 
         function saveSettings() {
@@ -362,34 +478,161 @@
             }
         }
 
-        function sendStopCommand(boxId) {
+        // Doporučené profily materiálů (stejná tabulka je ve firmwaru).
+        // Teplota se omezí stropem boxu (max_temp z telemetrie, box z PETG = 65 °C).
+        const PROFILES = {
+            'PLA':        { temp: 50, minutes: 240 },
+            'PETG':       { temp: 65, minutes: 240 },
+            'TPU':        { temp: 50, minutes: 360 },
+            'ABS':        { temp: 80, minutes: 240 },
+            'ASA':        { temp: 80, minutes: 240 },
+            'PA (Nylon)': { temp: 80, minutes: 480 },
+            'PC':         { temp: 80, minutes: 480 },
+            'PVA':        { temp: 50, minutes: 480 },
+            'HIPS':       { temp: 65, minutes: 240 },
+        };
+
+        // Příkazy jdou na topic konkrétního boxu: <cmdTopic>/<ID boxu>
+        function sendBoxCommand(boxId, command) {
             if (!mqttClient || !mqttClient.connected) {
                 alert("Příkaz nelze odeslat, broker je odpojen.");
-                return;
+                return false;
             }
-            
-            const cmdTopic = document.getElementById('mqttCmdTopic').value || 'drybox/commands';
-            const payload = JSON.stringify({ cmd: "stop", id: boxId });
-            
-            mqttClient.publish(cmdTopic, payload);
-            console.log(`Příkaz odeslán -> Topic: ${cmdTopic}, Data: ${payload}`);
+            const base = document.getElementById('mqttCmdTopic').value || 'drybox/commands';
+            const topic = `${base}/${boxId}`;
+            const payload = JSON.stringify(command);
+            mqttClient.publish(topic, payload);
+            console.log(`Příkaz odeslán -> Topic: ${topic}, Data: ${payload}`);
+            return true;
         }
 
+        function isBoxActive(boxId) {
+            const st = activeBoxes[boxId]?.lastData?.status;
+            return st === 'drying' || st === 'storing';
+        }
+
+        function toggleDrying(boxId) {
+            const st = activeBoxes[boxId]?.lastData?.status;
+            sendBoxCommand(boxId, { cmd: (isBoxActive(boxId) || st === 'error') ? 'stop' : 'start' });
+        }
+
+        function sendTare() {
+            if (!configBoxId) return;
+            if (!confirm('Tárovat váhu? Na kolébce nesmí nic ležet.')) return;
+            sendBoxCommand(configBoxId, { cmd: 'tare' });
+        }
+
+        function sendCalibrate() {
+            if (!configBoxId) return;
+            const g = parseFloat(document.getElementById('cfgCalGrams').value);
+            if (!(g >= 10 && g <= 5000)) { alert('Zadej hmotnost závaží 10–5000 g.'); return; }
+            sendBoxCommand(configBoxId, { cmd: 'calibrate', grams: g });
+        }
+
+        const fmt = (v, d = 1) => (typeof v === 'number' ? v.toFixed(d) : '--');
+
         function sendSetMaterialCommand(boxId, material) {
-            if (activeBoxes[boxId] && activeBoxes[boxId].elements.type) {
+            if (sendBoxCommand(boxId, { cmd: 'set_material', type: material })) {
                 activeBoxes[boxId].elements.type.innerText = material;
             }
+        }
 
-            if (!mqttClient || !mqttClient.connected) {
-                console.warn("MQTT je odpojeno, typ materiálu změněn pouze lokálně.");
+        // --- Modální okno nastavení boxu ---
+        let configBoxId = null;
+
+        function maxTempFor(boxId) {
+            const m = activeBoxes[boxId]?.lastData?.max_temp;
+            return typeof m === 'number' ? m : 65;
+        }
+
+        function openBoxConfig(boxId) {
+            configBoxId = boxId;
+            const d = activeBoxes[boxId]?.lastData || {};
+            const maxT = maxTempFor(boxId);
+            const sel = document.getElementById('cfgMaterial');
+            sel.innerHTML = '';
+            const materials = Object.keys(PROFILES);
+            if (d.type && !PROFILES[d.type]) materials.push(d.type);
+            materials.forEach(m => sel.add(new Option(m, m)));
+            sel.value = d.type || 'PLA';
+
+            document.getElementById('cfgBoxId').innerText = `ID ${boxId}`;
+            document.getElementById('cfgName').value = d.name || '';
+            const t = document.getElementById('cfgTemp');
+            t.max = maxT;
+            t.value = typeof d.target_temp === 'number' ? Math.round(d.target_temp) : '';
+            document.getElementById('cfgHours').value = typeof d.duration_min === 'number' ? +(d.duration_min / 60).toFixed(1) : '';
+            const storing = typeof d.store_temp === 'number' && d.store_temp > 0;
+            document.getElementById('cfgAfter').value = storing ? 'store' : 'off';
+            document.getElementById('cfgStoreWrap').classList.toggle('hidden', !storing);
+            if (storing) document.getElementById('cfgStoreTemp').value = Math.round(d.store_temp);
+            document.getElementById('cfgError').classList.add('hidden');
+            document.getElementById('cfgScaleState').innerText = d.tared
+                ? (typeof d.weight === 'number' ? `tárovaná, teď ${d.weight.toFixed(1)} g` : 'tárovaná')
+                : 'není tárovaná';
+            updateProfileHint();
+            document.getElementById('boxConfigModal').classList.remove('hidden');
+        }
+
+        function closeBoxConfig() {
+            document.getElementById('boxConfigModal').classList.add('hidden');
+            configBoxId = null;
+        }
+
+        function updateProfileHint() {
+            const mat = document.getElementById('cfgMaterial').value;
+            const p = PROFILES[mat];
+            const maxT = maxTempFor(configBoxId);
+            const hint = document.getElementById('cfgProfileHint');
+            if (!p) { hint.innerText = ''; return; }
+            let txt = `Doporučeno ${p.temp} °C, ${p.minutes / 60} h.`;
+            if (p.temp > maxT) txt += ` Box zvládne max. ${maxT} °C – sušení bude pomalejší.`;
+            hint.innerText = txt;
+        }
+
+        function applyProfileToForm() {
+            const p = PROFILES[document.getElementById('cfgMaterial').value];
+            if (p) {
+                document.getElementById('cfgTemp').value = Math.min(p.temp, maxTempFor(configBoxId));
+                document.getElementById('cfgHours').value = p.minutes / 60;
+            }
+            updateProfileHint();
+        }
+
+        function saveBoxConfig(startAfter) {
+            if (!configBoxId) return;
+            const err = document.getElementById('cfgError');
+            const maxT = maxTempFor(configBoxId);
+            const temp = parseFloat(document.getElementById('cfgTemp').value);
+            const hours = parseFloat(document.getElementById('cfgHours').value);
+            const store = document.getElementById('cfgAfter').value === 'store'
+                ? parseFloat(document.getElementById('cfgStoreTemp').value) : 0;
+            const problems = [];
+            if (!(temp >= 30 && temp <= maxT)) problems.push(`teplota musí být 30–${maxT} °C`);
+            if (!(hours >= 0 && hours <= 72)) problems.push('délka musí být 0–72 h');
+            if (store !== 0 && !(store >= 30 && store <= 45)) problems.push('skladování musí být 30–45 °C');
+            if (problems.length) {
+                err.innerText = 'Zkontroluj: ' + problems.join(', ') + '.';
+                err.classList.remove('hidden');
                 return;
             }
-            
-            const cmdTopic = document.getElementById('mqttCmdTopic').value || 'drybox/commands';
-            const payload = JSON.stringify({ cmd: "set_material", id: boxId, type: material });
-            
-            mqttClient.publish(cmdTopic, payload);
-            console.log(`Příkaz změny materiálu odeslán -> Topic: ${cmdTopic}, Data: ${payload}`);
+            const cfg = {
+                cmd: 'config',
+                name: document.getElementById('cfgName').value.trim().replace(/["\\]/g, ''),
+                type: document.getElementById('cfgMaterial').value,
+                target_temp: temp,
+                duration_min: Math.round(hours * 60),
+                store_temp: store
+            };
+            const boxId = configBoxId;
+            if (!sendBoxCommand(boxId, cfg)) return;
+            if (startAfter) sendBoxCommand(boxId, { cmd: 'start' });
+            closeBoxConfig();
+        }
+
+        function formatMinutes(min) {
+            const h = Math.floor(min / 60), m = min % 60;
+            return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
         }
 
         // ==========================================
@@ -406,24 +649,57 @@
 
             const box = activeBoxes[id];
             const ui = box.elements;
+            box.lastData = data;
 
             // 1. Aktualizace textových metrik s fallbacky
-            ui.weight.innerText = typeof data.weight === 'number' ? data.weight.toFixed(1) : (data.weight || '0.0');
-            ui.temp.innerText = typeof data.temp === 'number' ? data.temp.toFixed(1) : (data.temp || '0.0');
-            ui.hum.innerText = typeof data.hum === 'number' ? data.hum.toFixed(1) : (data.hum || '0.0');
+            ui.weight.innerText = fmt(data.weight);
+            ui.temp.innerText = fmt(data.temp);
+            ui.hum.innerText = fmt(data.hum);
+
+            // Topení, ventilace, okolí
+            ui.heater.innerText = typeof data.heater_duty === 'number'
+                ? `${fmt(data.heater_temp, 0)} °C · ${data.heater_duty} %` : '--';
+            ui.heater.className = `text-sm font-bold box-heater ${data.heater_on ? 'text-orange-400' : 'text-slate-200'}`;
+            ui.fans.innerText = typeof data.fan === 'number'
+                ? (data.vent ? `${data.fan} % + odtah` : (data.fan ? `${data.fan} %` : 'vyp')) : '--';
+            ui.outside.innerText = typeof data.temp_out === 'number'
+                ? `${fmt(data.temp_out, 0)} °C · ${fmt(data.hum_out, 0)} %` : '--';
+
+            // Chyba
+            ui.errorBox.classList.toggle('hidden', !data.error);
+            ui.errorMsg.innerText = data.error_msg || data.error || '';
             ui.type.innerText = data.type || 'N/A';
-            
+            ui.name.innerText = data.name || 'Box';
+
+            // Profil sušení
+            ui.target.innerText = typeof data.target_temp === 'number' ? data.target_temp.toFixed(0) : '--';
+            if (typeof data.remaining_min === 'number' && data.remaining_min >= 0) {
+                ui.timerLabel.innerText = 'Zbývá';
+                ui.timer.innerText = formatMinutes(data.remaining_min);
+            } else {
+                ui.timerLabel.innerText = 'Délka';
+                ui.timer.innerText = typeof data.duration_min === 'number'
+                    ? (data.duration_min > 0 ? formatMinutes(data.duration_min) : 'bez limitu') : '--';
+            }
+            ui.after.innerText = typeof data.store_temp === 'number'
+                ? (data.store_temp > 0 ? `${data.store_temp.toFixed(0)} °C` : 'vypnout') : '--';
+
             // 2. Aktualizace vizuálního stavu (status)
-            const statusText = data.status || 'unknown';
-            const isDrying = statusText.toLowerCase() === 'drying';
-            
-            ui.status.innerText = statusText;
+            const statusText = (data.status || 'unknown').toLowerCase();
+            const STATUS_CZ = { drying: 'Suší', storing: 'Skladuje', idle: 'Nečinný', error: 'Chyba' };
+            const isDrying = statusText === 'drying' || statusText === 'storing';
+
+            ui.status.innerText = STATUS_CZ[statusText] || statusText;
             // Změna barvy tečky podle toho, zda se suší
-            ui.statusDot.className = `w-2.5 h-2.5 rounded-full ${isDrying ? 'bg-orange-500 animate-pulse shadow-[0_0_8px_rgba(249,115,22,0.6)]' : 'bg-slate-500'}`;
+            ui.statusDot.className = `w-2.5 h-2.5 rounded-full ${statusText === 'error' ? 'bg-red-500 animate-pulse'
+                : isDrying ? 'bg-orange-500 animate-pulse shadow-[0_0_8px_rgba(249,115,22,0.6)]' : 'bg-slate-500'}`;
 
             // Dynamická změna textu a stylu tlačítka podle stavu sušení
             if (ui.stopBtn) {
-                if (isDrying) {
+                if (statusText === 'error') {
+                    ui.stopBtn.innerHTML = 'Potvrdit chybu';
+                    ui.stopBtn.className = "stop-btn mt-1 w-full bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 font-bold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 z-10 cursor-pointer";
+                } else if (isDrying) {
                     ui.stopBtn.innerHTML = `
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path></svg>
                         Zastavit sušení
@@ -443,7 +719,9 @@
             const fiveMinutesAgo = currentTime - (5 * 60 * 1000);
 
             // Přidáme nový bod (váha v daném čase)
-            box.dataHistory.push({ time: currentTime, weight: typeof data.weight === 'number' ? data.weight : 0 });
+            if (typeof data.weight === 'number') {
+                box.dataHistory.push({ time: currentTime, weight: data.weight });
+            }
 
             // Odfiltrujeme body starší než 5 minut
             box.dataHistory = box.dataHistory.filter(item => item.time >= fiveMinutesAgo);
@@ -467,6 +745,17 @@
                 status: clone.querySelector('.box-status'),
                 statusDot: clone.querySelector('.box-status-dot'),
                 type: clone.querySelector('.box-type'),
+                name: clone.querySelector('.box-name'),
+                target: clone.querySelector('.box-target'),
+                timer: clone.querySelector('.box-timer'),
+                timerLabel: clone.querySelector('.box-timer-label'),
+                after: clone.querySelector('.box-after'),
+                configBtn: clone.querySelector('.box-config-btn'),
+                heater: clone.querySelector('.box-heater'),
+                fans: clone.querySelector('.box-fans'),
+                outside: clone.querySelector('.box-outside'),
+                errorBox: clone.querySelector('.box-error'),
+                errorMsg: clone.querySelector('.box-error-msg'),
                 typeBtn: clone.querySelector('.box-type-btn'),
                 typeDropdown: clone.querySelector('.material-dropdown'),
                 weight: clone.querySelector('.box-weight'),
@@ -481,7 +770,11 @@
 
             // Bindování tlačítka pro tento konkrétní box
             elements.stopBtn.addEventListener('click', () => {
-                sendStopCommand(id);
+                toggleDrying(id);
+            });
+            elements.configBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openBoxConfig(id);
             });
 
             // Bindování rozbalovací nabídky pro výběr materiálu
@@ -582,6 +875,7 @@
 
             // Uložení stavu nového boxu
             activeBoxes[id] = {
+                lastData: null,
                 dataHistory: [],
                 chart: chart,
                 elements: elements
