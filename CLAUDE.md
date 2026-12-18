@@ -53,7 +53,7 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
 - Topicy: `drybox/status/{id}` (JSON 1 Hz: stav, chyba, nastavení, čidla komory/venku/chladiče, váha, topení,
   ventilátory, režim do sucha), příkazy `drybox/commands/{id}` (i společný `drybox/commands` s polem id): `start`,
   `stop` (zároveň potvrdí chybu), `toggle`, `set_material`, `config` (name, type, target_temp, duration_min, store_temp,
-  dry_mode), `tare`, `calibrate`. Úplný formát je ve FIRMWARE `README.md` – zdroj pravdy, tady jen přehled.
+  dry_mode), `tare`, `calibrate`. Úplný formát v sekci „MQTT protokol“ níže (README firmwaru je jen stručné).
 - **Nastavení boxu přes web** (displej a enkodér na desce nejsou): ozubené kolečko na kartě → název, materiál,
   teplota (strop `MAX_CHAMBER_TEMP_C` = 65 °C kvůli PETG boxu), délka sušení (0 = bez limitu, max 72 h), po dosušení
   vypnout / skladovat 30–45 °C. Firmware ukládá do posledního sektoru flash (`flash_safe_execute`), po startu je
@@ -83,6 +83,54 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
 - **Další krok – první test s čidly** (spouští uživatel u desky, ne na dálku): zapojit SHT40 J6 + J11, NTC + 22k na J12,
   HX711 → zkontrolovat pokojové hodnoty místo null / ~100 °C → tára prázdné kolébky a kalibrace závažím v nastavení
   na webu → krátké sušení s nízkým cílem (35–40 °C) a sledovat střídu, T komory, T NTC → doladit Kp/Ki a limity chladiče.
+
+### Dashboard (WEB) – podrobnosti
+- Styl „Terminál 95“ (vybral uživatel 2026-12-18 ze tří variant na návrhovém plátně v Claude – soukromý odkaz je v lokální paměti, ne v gitu):
+  paleta Solarized Dark (= motiv jeho VS Code) jako CSS proměnné v `:root`, plastické hrany jako Windows 95 (`.raised`,
+  `.sunken`, stisk tlačítka otočí hrany), VT323 na nadpisy a čísla, IBM Plex Mono na text, rohy 0, čáry 2 px.
+  Uživatel má rád 90s/Y2K a geometrické tvary. Bez Tailwindu (vlastní CSS), graf Chart.js `stepped`.
+- Malý text jen `--text` #93a1a1 / `--head` #eee8d5 (kontrast); žlutá/azurová jen velké nápisy a čísla, oranžová/červená
+  jen tvary. Štítky stavu nesou význam tvarem (`.tag-drying` trojúhelník, nečinný čtverec, `.tag-storing` kosočtverec,
+  `.tag-error` výstražný trojúhelník) – barvoslepí je rozliší.
+- Modály se posouvají (`.modal` overflow-y auto + `.window` margin auto), ověřeno 320–1280 px přes Playwright + Brave.
+- Nasazení na rpi4: `/srv/drybox-dashboard/index.html`, při nasazení se `sed`em doplní `DEFAULT_MQTT_PASS` (heslo účtu
+  `dashboard` z `/root/mqtt-credentials.txt`); v gitu zůstává prázdné. GitHub Pages servíruje větev WEB (bez hesla).
+
+### MQTT protokol (podrobně, přesunuto z FIRMWARE README 2026-12-18)
+
+| Topic | Směr | Obsah |
+| :--- | :--- | :--- |
+| `drybox/status/<ID>` | box → web | telemetrie 1× za sekundu (a hned po změně) |
+| `drybox/commands/<ID>` | web → box | příkaz pro konkrétní box |
+| `drybox/commands` | web → boxy | příkaz pro všechny (s polem `"id"` jen pro vybraný) |
+
+**Telemetrie:**
+```json
+{"id": "92F9A8974326FCBF", "name": "Sušička", "status": "drying", "dry_state": 1, "error": null, "error_msg": "",
+ "type": "PETG", "target_temp": 65.0, "duration_min": 240, "remaining_min": 212, "store_temp": 0.0, "max_temp": 65.0,
+ "heater_on": true, "heater_duty": 62, "fan": 100, "vent": 0, "tared": true,
+ "temp": 58.3, "hum": 12.1, "ah": 15.2, "temp_out": 23.0, "hum_out": 45.0, "ah_out": 9.3,
+ "heater_temp": 78.4, "weight": 1012.6, "dry_mode": "auto", "dry_checks": 1, "dry_checks_need": 3, "dry_rate": 0.62}
+```
+`status`: `idle` / `drying` / `storing` / `error` (`error` = kód chyby: `sht_chamber`, `ntc`, `overheat`,
+`no_heat`, `no_airflow`); `remaining_min` = −1, když neběží časovač; neplatné čidlo = `null`.
+
+**Příkazy:**
+```json
+{"cmd": "start"}            {"cmd": "stop"}            {"cmd": "toggle"}
+{"cmd": "set_material", "type": "PETG"}
+{"cmd": "config", "name": "Box 1", "type": "PETG", "target_temp": 60, "duration_min": 240, "store_temp": 0}
+{"cmd": "config", "dry_mode": "auto", "duration_min": 480}     (do sucha, pojistka 8 h; "time" = na čas)
+{"cmd": "tare"}             {"cmd": "calibrate", "grams": 167}
+```
+- `stop` zároveň potvrdí (zruší) chybu.
+- `tare` = prázdná kolébka (měří 3 s), `calibrate` = po táře závaží známé hmotnosti. Ukládá se do flash.
+- `set_material` nastaví materiál a k němu doporučenou teplotu a dobu (profily v `main.c` a stejně na webu).
+- `config` může obsahovat libovolnou podmnožinu polí. Teplota se omezí stropem `MAX_CHAMBER_TEMP_C`
+  (box z PETG = 65 °C), `duration_min` 0 = bez omezení (max. 72 h), `store_temp` 0 = po dosušení vypnout,
+  jinak udržovací teplota 30–45 °C.
+- Nastavení se ukládá do **flash** (poslední sektor), takže vydrží reset i odpojení napájení.
+  Po zapnutí je ohřev z bezpečnostních důvodů vždy vypnutý.
 
 ## Hardware (PCB)
 
