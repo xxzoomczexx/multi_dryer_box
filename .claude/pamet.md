@@ -4,8 +4,9 @@
 - Student SPŠE a VOŠ Plzeň (Elektrotechnika – IoT), maturitní projekt IoT sušička filamentu. Píše česky (často bez
   diakritiky), odpovídat česky. Má za sebou jednu ročníkovou práci s PCB, v KiCadu se orientuje.
 - Pracuje na dvou počítačích (domácí PC, školní notebook) → na konci práce commit + push, na začátku `git pull`.
-  Důležité nové poznatky zapisovat sem nebo do `CLAUDE.md`, ne jen do lokální paměti.
-- Složky se na PC liší: na jednom je `multi_dryer_box_PCB` bare repo se třemi worktree (PCB/FIRMWARE/WEB, viz `CLAUDE.md`),
+  Důležité nové poznatky zapisovat sem nebo do `CLAUDE.md` větve / `.claude/deska.md` / `.claude/mechanika.md`,
+  ne jen do lokální paměti.
+- Složky se na PC liší: na jednom je `multi_dryer_box_PCB` bare repo se třemi worktree (PCB/FIRMWARE/WEB, cesty v `CLAUDE.md`, sekce „Větve a cesty“),
   na druhém je `multi_dryer_box_PCB` obyčejný klon jen větve PCB (fetch refspec jen PCB) a FIRMWARE je vedle
   v `../multi_dryer_box` (větev FIRMWARE) a WEB jako worktree v `../multi_dryer_box_WEB`.
   Před pullem/pushem ověřit `git worktree list` a `git branch -vv`.
@@ -30,14 +31,14 @@
   on this device)“, endpoint `http://127.0.0.1:27182/mcp` (Streamable HTTP, bez přihlášení, jen když Fusion běží).
   V repu je `.mcp.json` → po restartu Claude Code schválit server `autodesk-fusion`. Na každém PC zapnout zvlášť.
 - Model celé sušičky je v cloudu Fusionu: projekt **Default Project**; **aktuální je `susicka_celek_v3`** (HS50, hloubka 100 mm,
-  viz `CLAUDE.md`), starší `susicka_celek_v2` (PTC) a `susicka_celek_proto` (obal 272×116×292,
+  viz `.claude/mechanika.md`), starší `susicka_celek_v2` (PTC) a `susicka_celek_proto` (obal 272×116×292,
   cívka, kolébka, tenzometr, přepážka, elektronika s deskou z KiCadu, topný modul, 5015, odtah 4010, SHT40),
   dále `deska` a `cirkulace_teploty`. Otevírá se z Data Panelu (stejný účet na každém PC).
 - Bez MCP: skripty v `mechanika/` (Shift+S → Scripts → + → složka → Run); topny_modul ukládá `nahled*.png` a `rozmery.txt`.
 
 ## Součástky
 - Jen ověřené díly (datasheet) dostupné na **Mouseru nebo TME**; čísla dílů nevymýšlet. Do schématu pole
-  Manufacturer + MPN, rozpis do `CLAUDE.md` (sekce Podrobnosti dílů) a `jlcpcb/BOM_JLCPCB.csv`. Pasiva 0402/0603, větší jen kvůli napětí/DC biasu.
+  Manufacturer + MPN, rozpis do `.claude/deska.md` (sekce Podrobnosti dílů) a `jlcpcb/BOM_JLCPCB.csv`. Pasiva 0402/0603, větší jen kvůli napětí/DC biasu.
 - Když uživatel neví, co je lepší, dát **jedno doporučení** se zdůvodněním.
 
 ## Modely

@@ -7,7 +7,9 @@ model: haiku
 Jsi rychlý vyhledávač v projektu modulární IoT sušičky filamentu (KiCad 9, Pico SDK, web).
 
 Struktura: `PCB/` (KiCad projekt, schémata `*.kicad_sch`, deska `susicka_filamentu.kicad_pcb`, knihovny `*.pretty`),
-`FIRMWARE/` (C, Pico SDK), `WEB/` (`index.html`). Kontext projektu je v `CLAUDE.md` v kořeni.
+`FIRMWARE/` (C, Pico SDK), `WEB/` (`index.html`) – na druhém PC jsou složky jinak, viz sekce „Větve a cesty“
+v hlavním `CLAUDE.md` větve PCB. Přehled je v hlavním `CLAUDE.md`, deska v `.claude/deska.md`, mechanika
+v `.claude/mechanika.md`, firmware a web ve `CLAUDE.md` svých větví.
 
 Pravidla:
 - Nic neupravuj, jen hledej a čti.

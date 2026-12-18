@@ -1,0 +1,86 @@
+# Mechanika a princip boxu – podrobnosti pro Clauda (větev PCB)
+
+Přesunuto z hlavního `CLAUDE.md` 2026-12-19, obsah beze změny. Režimy sušení (jak je dělá firmware) jsou
+ve `CLAUDE.md` větve FIRMWARE, bezpečnost v hlavním `CLAUDE.md`.
+
+## Princip fungování
+
+Značení: ✅ rozhodnuto · 💡 návrh (zatím nerozhodnuto).
+
+### Konstrukce boxu
+- ✅ Box z PETG FR (UL94 V-0), později ABS FR. Hliník topení nesmí přímo na plast (izolační podložky).
+  Tisk na Bambu Lab A1 (2026-11-25): box 272 × 116 × 292 se nevejde (A1 256³) → díly spojené šrouby M3 do zalisovacích matic;
+  ABS/ASA výrobce na A1 nedoporučuje (otevřená tiskárna, kroucení velkých stěn) → stěny, přepážka, kolébka z PETG,
+  jen malé horké díly (kanál/rukáv kolem topení, držák rezistoru) z ASA. Zvenku XPS/EPS 10 mm.
+  V PETG boxu komora max. ~65 °C (PLA, PETG, TPU); ABS 70–80 °C až v boxu z ABS/ASA (tiskárna s krytem).
+- ✅ Dva oddíly oddělené izolovanou přepážkou: **sušicí komora** (cívka, topení, ventilátor, SHT40)
+  a **oddíl elektroniky** (deska, tenzometr) – teplo se k elektronice a tenzometru nedostane.
+- 💡 Komora nad elektronikou; přepážka dvojitá se vzduchovou mezerou nebo s pěnou/korkem,
+  oddíl elektroniky větraný ven (ne do komory).
+
+### Vážení (HX711 + tenzometr)
+- ✅ Cívka leží na kolébce (💡 2 hřídelky s ložisky 608), kolébka tlačí sloupkem přes přepážku na tenzometr.
+- 💡 Tenzometr: hliníkový nosník (straight bar) **2 kg** (3–5 kg s rezervou; 1 kg ne – plná cívka ~1,25 kg).
+  Uživatel už má nějaký tenzometr, později výměna za lepší levný (např. TAL220B).
+- Pravidla:
+  - sloupek se **nesmí dotýkat přepážky** – otvor o 2–3 mm větší, těsnění měkkou membránou/labyrintem,
+    které nenese sílu (jinak část váhy jde mimo tenzometr);
+  - sloupek **ne z PETG** (creep při 65 °C pod stálou zátěží) – ocel nebo karbon, na konci u tenzometru
+    tepelný izolant FR4 nebo PTFE;
+  - tenzometr pevně jedním koncem přes podložky (střed volný), šipka ve směru síly, pod volným koncem
+    šroub jako **doraz proti přetížení** (~0,5 mm);
+  - nic jiného než cívka nesmí ležet na kolébce (např. silikagel by svým přírůstkem vody kazil měření úbytku).
+- Firmware: průměrovat 10–30 s (při tisku filament cívku tahá → kolísání), úbytek hodnotit z trendu;
+  tára s prázdnou kolébkou, odečet hmotnosti prázdné cívky. (Ostrý FW 2026-12-18: průměr 10 s, tára + kalibrace z webu;
+  odečet prázdné cívky ani hodnocení trendu zatím nejsou.)
+
+### Ohřev a cirkulace
+- ✅ Topný rezistor HS50 (dříve PTC) na chladiči ohřívá vzduch, ventilátor (24 V, PWM na GPIO13) ho rozhání po komoře a cirkuluje.
+- 💡 Ventilátor radiální 5015 (lépe překoná odpor tělesa) nebo axiální 4010.
+- 💡 PTC 30 W / Curie 70 °C je bezpečné, ale vzduch nejspíš jen ~55–60 °C (PETG na hraně, ABS ne);
+  případně PTC s ventilátorem 50–100 W s vyšší povrchovou teplotou a regulací ve firmwaru.
+- Horký vzduch nesmí foukat přímo na sloupek váhy.
+- Simulace 2026-11-14 (`mechanika/simulace/`, model `susicka_celek_v2` = sendvič 2× chladič 60×60×10 + PTC RS 336-739):
+  bez izolace max. ~63 °C (PTC ~37 W), s 10 mm izolace zvenku ~76 °C; chladiče/TCO ~88 °C; vlevo dole za cívkou
+  o ~25 K chladněji než u stropu (2D, přehání) → zvážit izolaci, usměrnění proudu a polohu SHT40.
+  V `susicka_celek_v2` přidané vedení vzduchu (rukáv kolem sendviče + šachta + kanál pod strop s tryskou u X 65,
+  ASA/ABS) a SHT40 u vstupu 5015 → rozptyl teplot kolem cívky 36 → 23 K, celý průtok jde žebry, pravá stěna 85 → 34 °C.
+- 2026-11-25 v `susicka_celek_v2` (přes Fusion MCP): sendvič s PTC **skrytý** (nesmazaný), nový komponent `Topny modul HS50 + SK 189 100`
+  – chladič svisle (žebra po proudu, z 76–176, žebra k −Y), HS50 na základně v proudu vzduchu, TCO + NTC nad rezistorem,
+  4× sloupek M3×15 + PTFE do stěny rukávu (+Y), nový kryt 5015 → rukáv. Rukáv rozšířen (náčrty 1–4): vnitřek x 108,5–151,
+  y −34,8…16,5 (42,5 × 51,3 mm), od cívky 6,9 mm, od stěny boxu 3,9 mm; staré díry pro montáž ke stěně (rukáv Extrude5–8)
+  potlačené, průchodka posunutá na novou stěnu. Otevřené: simulace je ještě pro PTC sendvič.
+- **`susicka_celek_v3`** (2026-11-25, Default Project, uloženo): v2 s modulem HS50 + **hloubka boxu 116 → 100 mm**
+  (obal 272 × 100 × 292, vnitřek y ±47, cívka 12 mm od stěn; přepážka ±47; kolébka ±44, bloky 6 mm, hřídelky 88 mm; nožičky
+  y ±41; odtah 4010 + žaluzie + zpětný ventil y +8; venkovní SHT40 +8, SHT40 v komoře −8; otvor + záslepka v zadní stěně,
+  díry staré montáže sendviče a rozbité díry žaluzie potlačené, nové 4 díry rámečku žaluzie). Topný blok natočený rezistorem
+  dozadu (do volného prostoru, ne na cívku), mezera rukáv–cívka 6,9 mm ponechaná kvůli ohřevu cívky. v2 zůstává uložená s PTC.
+  Ležaté topení dole (úspora šířky) zamítnuto: chladič 100 mm + 5015 se do hloubky 94 mm nevejde (řezat chladič uživatel nechce).
+  Uchycení rukávu (v3): 4 bloky ASA 10 × 9 × 12 mm na bocích rukávu u pravé stěny (y −40,9 / 22,6; z 101 / 188), zalisovací
+  matice M3 (otvor Ø 4,0 × 7), podložka PTFE 1 mm ke stěně, šrouby M3×8 zvenku přes pravou stěnu (4 díry Ø 3,4 v obalu).
+  Vkládání cívky (v3): **víko nahoře** – otvor ve stropu 212 × 80 mm (x −104…108, y ±40), víko 229 × 100 × 4 mm (vejde se na A1)
+  s límcem 5 mm do otvoru a úchytem, drží vlastní vahou na těsnicí pásce 6 × 2 kolem otvoru (bez magnetů). Kanál pod stropem
+  rozdělen na hraně rukávu (x 106,9): pevná část nad rukávem, část s tryskou (x 65…106,6) visí pod víkem a zvedá se s ním
+  (tupý spoj, netěsnost jde jen do komory). Cívka ven **svisle nahoru** (nad ní nic není), kolébka a váha zůstávají.
+  Tryskový kanál vede vzduch ~80–90 °C → tisknout z ASA zvlášť a přišroubovat k víku (2× M3 + zalisovací matice), víko z PETG FR.
+  Přední dvířka s magnety (předchozí varianta) jsou v modelu potlačená/skrytá. Zamítnuto: vysouvací komora (kolejnice by nesly
+  váhu mimo tenzometr), dělení boxu v půlce výšky (zbytečně dlouhé těsnění, dělený rukáv, 272 mm se nevejde na A1).
+  Přívod čerstvého vzduchu = drážky ve dně oddílu elektroniky → oddíl → zpětný ventil → 5015; izolovat jen komoru, drážky nezakrýt.
+
+### Odvod vlhkosti
+Ohřátý vzduch vlhkost z filamentu přijme, ale v uzavřené komoře se absolutní vlhkost zvyšuje a sušení
+se zpomalí – vlhkost musí z komory pryč. Uživatel zvažuje silikagel nebo krátké vyvětrání.
+- **Silikagel** (kuličky, indikační oranžový → zelený, regenerace 110–120 °C v troubě):
+  při 50–65 °C má výrazně nižší kapacitu (při vyšší teplotě vodu spíš uvolňuje) → při aktivním sušení
+  pomáhá málo, hodí se hlavně na **skladování** za studena. Nesmí ležet na kolébce váhy.
+- **Větrání**: komerční sušičky mají malé větrací otvory. ✅ Řízeně: odtahový ventilátor (GPIO12, J9)
+  + druhý SHT40 v oddílu elektroniky/venku; firmware z T a RH spočítá **absolutní vlhkost** (Magnusův vzorec)
+  a větrá jen když je uvnitř vyšší než venku (jinak by nasával vlhčí vzduch a ztrácel teplo).
+  Dva SHT40 mají stejnou I2C adresu 0x44 → ✅ vyřešeno druhou sběrnicí I2C0 (GPIO8/9, J11).
+- Větrání v `susicka_celek_v2` (2026-11-14): odtah 4010 vlevo dole s gravitační žaluzií zvenku (3 lamely 43 × ~13 mm,
+  tl. 1 mm, čepy drát Ø 1,5 mm v bočnicích, okénka 38 × 8 mm s příčkami 6 mm, venku ~12 mm; rámeček na původní 4 díry M3); přívod = zpětný ventil v přepážce u sání 5015 (sedlo Ø 18, kotouček Ø 26 × 0,6 mm,
+  otevře ~8 Pa), vzduch jde zespodu: drážky ve dně oddílu elektroniky pod venkovním SHT40 + nožičky 8 mm
+  (původní boční přívod Ø 20 v zadní stěně zaslepen – box může stát u zdi). Firmware: větrat krátce (10–30 s,
+  pauza ≥ 2–5 min) jen když AH uvnitř > AH venku + ~3 g/m³; nepřetržitý odtah by stál ~130 W.
+- 💡 Doporučená kombinace: **sušení = ohřev + cirkulace + řízené větrání**, **skladování = uzavřeno + silikagel**,
+  topení vypnuté nebo udržovací (~35 °C).
