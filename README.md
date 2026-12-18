@@ -35,6 +35,30 @@ topení vypnuto, potvrzuje se příkazem `stop`; watchdog 8 s. Parametry regulac
 
 ---
 
+## 🧪 Stav a další testy
+
+**Stav (18. 12. 2026):** ostrý firmware s ovladači z oživení (`test_desky/`) je nahraný v desce, připojuje se
+k brokeru a dashboard ho zobrazuje. Ověřené je zatím jen bez připojených čidel: start sušení se odmítne chybou
+`sht_chamber` a topení zůstane vypnuté. **Další krok: otestovat čidla, topení a všechny periferie s novým firmwarem.**
+
+Postup (výpis na konzoli COM6, 115200 Bd, a telemetrie na dashboardu):
+
+- [ ] **SHT40 v komoře (J6) a venku (J11):** teplota a vlhkost dávají smysl; obě čidla vedle sebe ukazují
+      podobné hodnoty (odchylka mezi nimi ovlivní větrání podle rozdílu vlhkosti).
+- [ ] **NTC na chladiči (J12, pull-up 22k):** za studena zhruba pokojová teplota (bez čidla ukazuje ~100 °C),
+      po zahřátí rukou roste.
+- [ ] **Váha (HX711, J7):** tára prázdné kolébky a kalibrace závažím známé hmotnosti v nastavení na webu;
+      hmotnost drží stabilně, tára a kalibrace přežijí restart.
+- [ ] **Ventilátory (J8, J9):** cirkulační běží při ohřevu a po vypnutí dobíhá, dokud chladič nevychladne;
+      odtah se zapne při větrání.
+- [ ] **Topení (J5):** krátké sušení s nízkým cílem (35–40 °C) **pod dohledem**: sledovat střídu, teplotu
+      komory a chladiče; cíl se dosáhne a udrží bez velkého překmitu; „Zastavit“ topení vypne.
+- [ ] **Pojistky:** odpojení SHT40 nebo NTC za běhu = chyba a topení vypnuté; omezení výkonu při teplém chladiči;
+      kontrola účinnosti topení nehlásí falešnou chybu.
+- [ ] **Regulace:** doladit `PI_KP` / `PI_KI` a limity chladiče v `main.c` podle naměřeného průběhu.
+- [ ] **Režim „do sucha“:** sušení vlhkého a suchého filamentu, zapsat `dry_rate` z telemetrie a podle toho
+      upravit práh `AUTO_DRY_RATE`.
+
 ## 🏗️ Architektura
 
 ```
