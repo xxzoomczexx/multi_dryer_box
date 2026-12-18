@@ -155,4 +155,4 @@ Konzole: COM port Debug Probe, **115200 Bd**. Klávesa `s` přepne sušení (ste
 | :--- | :--- |
 | Firmware | C, Pico SDK 2.3.1, lwIP MQTT, mbedtls 3.6 (TLS) |
 | Broker | Mosquitto 2 (Docker na Raspberry Pi 4), Tailscale Funnel |
-| Dashboard | větev `WEB` – HTML + JavaScript, Tailwind CSS, MQTT.js, Chart.js |
+| Dashboard | větev `WEB` – HTML + JavaScript, vlastní CSS (styl Terminál 95), MQTT.js, Chart.js |
