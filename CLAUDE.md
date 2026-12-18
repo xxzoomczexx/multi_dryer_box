@@ -6,6 +6,21 @@ Maturitní práce (SPŠE a VOŠ Plzeň, obor Elektrotechnika – Internet věcí
 pro sušení, uchovávání a tisk z filamentových boxů s dohledem v reálném čase.
 GitHub: https://github.com/xxzoomczexx/multi_dryer_box · Web: https://xxzoomczexx.github.io/multi_dryer_box/
 
+## Dvě vrstvy dokumentace (rozhodnutí uživatele 2026-12-18)
+
+- **`CLAUDE.md` (+ `.claude/pamet.md`) = pro Clauda**: všechno do detailu – rozhodnutí, čísla, proč, co je ověřené
+  a co ne. Sem patří každá podrobnost, kterou z README vynecháš.
+- **`README.md` v každé větvi = pro lidi** (GitHub, učitelé, obhajoba): krátce, co to je, jak to vypadá, co je kde,
+  jak to spustit, stav. Funkce nevysvětlovat do hloubky. Psát jako student, ne jako marketing ani vysokoškolská práce.
+  Než README uložíš, projdi ho proti znakům textu od AI (podle wikipedijského „Signs of AI writing“):
+  - žádné emoji v nadpisech, žádné „Klíčové vlastnosti“, „Real-time“, „Plug & Play“, „robustní“, „plně“,
+    „moderní“, „pokročilý“, „inovativní“, „bezproblémový“, „špičkový“, „pro maximální…“;
+  - žádné odrážky s tučným nadpisem na začátku každé, žádné trojice pro efekt, žádné „nejen …, ale i …“,
+    žádné shrnující věty na konci („Díky tomu je systém…“), žádné dlouhé pomlčky jako ozdoba;
+  - fakta a čísla místo přívlastků, krátké věty, vynechat, co čtenář nepotřebuje; tabulka jen když je opravdu tabulková.
+  Pluginy na tohle existují v adresáři pluginů (např. „Humanize Writing“, „anti-ai-writing“), ale nejsou nainstalované
+  (třetí strany, bez kontroly) – instalovat jen se souhlasem uživatele.
+
 ## Struktura složek
 
 Na jednom PC je tahle složka bare git repozitář (`.git`, `core.bare=true`) se třemi worktree (na druhém PC je rozložení
@@ -103,8 +118,8 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
 - Testovací materiály: PETG, ABS, TPU; vyšší teploty / těžší materiály později.
 - Programování přes SWD, USB DNP. Každé rozhraní má vlastní lištu (SWD, UART, I2C, HX711).
 - Pasiva preferovat **0402 / 0603** (pájení v peci + pinzeta), větší jen kde je nutné (C21 1210/50 V,
-  C23/C24 0805, L2 4×4 mm). Rozpis v `PCB/README.md`. VREG (C4, C5, C6 4,7 µF 6,3 V X5R + R7 33 Ω) je v 0402
-  jako v referenci, aby šel layout okopírovat 1:1 (pozice vůči U1 v `PCB/README.md`).
+  C23/C24 0805, L2 4×4 mm). Rozpis v sekci „Podrobnosti dílů“ níže. VREG (C4, C5, C6 4,7 µF 6,3 V X5R + R7 33 Ω) je v 0402
+  jako v referenci, aby šel layout okopírovat 1:1 (pozice vůči U1 v sekci „Podrobnosti dílů“).
   Layout VREG je HOTOVÝ (2026-10-19, skriptem přes pcbnew API podle reference): C5/C6 mají footprint
   `susicka:C_0402_1005Metric_RPi` (plošky 0,47×0,55 na ±0,515 → mezera 0,56 mm pro LX pod tělem), zóny F.Cu
   +3V3/VIN prio 7, +1V1 prio 6, VREG_LX prio 5, GND prio 4 (solid, clearance 0,15, min. šířka 0,15), GND cesta
@@ -113,7 +128,7 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
 - U1 a L1 mají footprinty převzaté z oficiálního RP2350A Minimal R4 (MIT) v `rp2350A_QFN60.pretty`.
   Rozmístění VREG (L1 tečkou k +1V1, C5, C6, C4/R7) kopírovat podle Pico 2 / Minimal – design guide to vyžaduje.
 - Pull-up na QSPI_SS není potřeba (v referenci DNF, s W25Q128JV zbytečný).
-- L1 = AOTA-B201610S3R3-101-T (doporučení RPi). Vybráno 2026-10-19 (MPN v poli `MPN` ve schématu, rozpis v `PCB/README.md`):
+- L1 = AOTA-B201610S3R3-101-T (doporučení RPi). Vybráno 2026-10-19 (MPN v poli `MPN` ve schématu, rozpis v sekci „Podrobnosti dílů“):
   Q1 SiS434DN (PowerPAK 1212-8, footprint `susicka:Vishay_PowerPAK_1212-8_Single_GSD` = stock s pady 1=G 2=S 3=D),
   Q2/Q4 AO3422 (SOT-23), Q3 AOD4185 (DPAK), L2 Würth 74438356047 (4,7 µH, WE-MAPI 4020; 3,9 µH z datasheetu
   ve 4×4 se neshání, 4,7 µH má SparkFun BabyBuck), F1 Littelfuse 0454004.MR, R25 (NTC pull-up) 22k Yageo RC0603FR-0722KL.
@@ -121,7 +136,8 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
   D5 = SMBJ24CA (místo SMBJ26CA), aby TVS omezovala špičky pod 40 V tranzistoru Q1 (V_C 38,9 V).
   Alternativa Q1 zvažovaná a zamítnutá: Rohm RQ5H030TN (45 V, garantovaný při 2,5 V, sedí na SOT-23), ale jen 3 A
   trvale – náběh PTC 3–5 A by ho přetěžoval. 40V+ MOSFET s garantovaným 2,5V buzením a ≥ 5 A se nenašel.
-- **BOM.md a PCB/README.md nejsou spolehlivé** (generované Gemini pro jeho layout, cca 50 % špatně) – nebrat jako zdroj pravdy.
+- **BOM.md není spolehlivý** (generovaný Gemini pro jeho layout, cca 50 % špatně) – nebrat jako zdroj pravdy; aktuální soupiska
+  je `jlcpcb/BOM_JLCPCB.csv`. PCB `README.md` je od 2026-12-18 přepsaný pro lidi (stručný), podrobnosti jsou tady.
 - Firmware ve větvi FIRMWARE je od 2026-12-18 ostrý pro tuto desku (RP2350A + RM2), web ve větvi WEB k němu patří.
   ID z výrobního čísla (FIRMWARE `42b6fb4`) přepsal commit `6957c26` zpátky na MAC % 8 → 2026-12-18 znovu vráceno.
   Firmware: deska `pico2_w` (CMake default), konzole na UART0 (GP0/GP1, J2) místo USB, nahrává se přes SWD (`.elf`).
@@ -325,6 +341,70 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
   a delší topení s ventilátorem → teplota chladiče u TCO (cíl < ~110 °C).
 - Testovací firmware pro oživení: větev FIRMWARE, `test_desky/` (přepínače částí `TEST_*` v `test_desky.c`).
 - Program pece: `C:\Users\mirac\T937\Pb-Free.exe` (VB6, nezadávat desetinná čísla), pec = CH340 COM7 na domácím PC.
+
+## Podrobnosti dílů (přesunuto z PCB README 2026-12-18)
+
+Tabulky z dřívějšího PCB README (pouzdra, výstupy, vybrané součástky). Platí, jen u topení a NTC pozor: topení je
+od 2026-11-25 HS50 (ne PTC 30 W) a NTC je na prototypu na GP28 / J12 (J10, R25, C26 neosazené).
+
+### Pasiva a pouzdra (0402 / 0603, větší jen kde je nutné)
+
+Základ je **0402 / 0603** (pájení v peci + pinzeta). Větší pouzdro jen tam, kde to vyžaduje napětí 24 V nebo DC bias velkých keramických kondenzátorů.
+
+| Pouzdro | Součástky | Proč |
+| :--- | :--- | :--- |
+| **0402** (1005 Metric) | `C7–C18, C20` (100 nF, 10–16 V X7R), `C1, C2` (15 pF C0G) | Blokovací kondenzátory musí sedět co nejblíž pinům RP2350 / RM2 / flash, krystalové kondenzátory těsně u Y1. |
+| **0402 – VREG** | `C4, C5, C6` (4,7 µF, **6,3 V X5R**; C5/C6 footprint `susicka:C_0402_1005Metric_RPi` s mezerou 0,56 mm, aby pod nimi prošlo LX), `R7` (33 Ω) | Okolí interního regulátoru RP2350 (piny 46–50) převzaté 1:1 z reference RP2350A Minimal R4 – C6 sedí ploškami přímo nad piny 49 (VIN) a 47 (PGND). Pozice vůči středu U1: C6 (+2,00; −4,61), C5 (+2,00; −5,55), L1 (+2,00; −7,20), C4 (+4,20; −5,05, svisle), R7 (+4,20; −6,90, svisle). |
+| **0603** (1608 Metric) | ostatní rezistory; `C19` (10 µF, 10 V X5R), `C3` (4,7 nF, DNP), `C22` (100 nF, **50 V**, bootstrap) | Rezistory jsou na 3,3 V a ztrácejí ≪ 0,1 W. C22 je mezi SW a BST: napětí na něm je jen ~5 V, ale kvůli 24V uzlu SW se volí 50 V. |
+| **0805** (2012 Metric) | `C23, C24` (22 µF, **16 V** X5R/X7R) | Výstup měniče 3,3 V. 22 µF v 0603 ztratí při 3,3 V DC biasu víc než polovinu kapacity. |
+| **1210** (3225 Metric) | `C21` (10 µF, **50 V** X7R) | Vstupní kondenzátor měniče na **24 V**. Napětí ≥ 2× pracovní, při 24 V zůstane ~3–4 µF. |
+| **2016** (`rp2350A_QFN60:L_Abracon_AOTA-B201610`) | `L1` (3,3 µH, Abracon AOTA-B201610S3R3-101-T) | Cívka interního VREG RP2350. Footprint převzatý z RP2350A Minimal R4. **Tečka = pin 1 = +1V1, orientace je kritická** (viz Hardware design with RP2350, kap. 2.1). |
+| **4×4 mm** (Würth WE-MAPI 4020) | `L2` (4,7 µH, 74438356047, I<sub>R</sub> 2,9 A) | Cívka buck měniče AP63203 (2 A). Pouzdro 0805 je na to výrazně poddimenzované. |
+
+**U1 (RP2350A)** používá footprint `rp2350A_QFN60:RP2350A_QFN-60_RPi_Minimal` převzatý z oficiálního návrhu Raspberry Pi RP2350A Minimal R4 (licence MIT). EP 3,4 × 3,4 mm má 9 prokovů (vrták 0,25 mm, ploška 0,6 mm) a rozdělenou pastu. **Y1** = Abracon ABM8-272-T3 (12 MHz), doporučený krystal podle design guide.
+
+Silové díly na 24 V, které nejsou pasivní: `D2` SS14 (SMA, 40 V / 1 A) vyhovuje; `Q1` = SiS434DN v PowerPAK 1212-8 (viz tabulka vybraných součástek níže).
+
+
+### Výstupy, ochrana vstupu a periferie
+
+Topení, ventilátor, ochrana vstupu, LED, tlačítko a I2C pull-upy jsou na listu `vystupy.kicad_sch`. S hlavním listem je propojují globální labely (`HEAT_PWM`, `FAN_PWM`, `BTN`, `SDA`, `SCL`, `WL_GPIO0`, `24V`, `24V_IN`).
+
+Oba výstupy mají stejné zapojení a stejnou svorkovnici: **pin 1 = spínaná zem (−), pin 2 = +24 V**.
+
+| Blok | Součástky | Zapojení |
+| :--- | :--- | :--- |
+| **Topení** (PTC 24 V / 30 W) | `J5` svorkovnice 5 mm, `Q1` N-MOSFET, `R16` 100 Ω do gate, `R15` 100 k pull-down, `D2` SS14 (SMA) | GPIO14 (`HEAT_PWM`) → R16 → gate Q1, low-side spínání, pomalé PWM ~1 Hz |
+| **Ventilátor** (24 V, 2pin) | `J8` svorkovnice 5 mm, `Q2` N-MOSFET SOT-23, `R17` 100 Ω, `R18` 100 k, `D3` B5819W | GPIO13 (`FAN_PWM`) → R17 → gate Q2, low-side, D3 = nulová dioda motoru |
+| **Ochrana vstupu** | `F1` 4 A T (Nano2), `Q3` P-MOSFET DPAK, `D4` BZT52C15, `R19` 10 k, `D5` SMBJ24CA, `C25` 100 µF/50 V | J4 (`24V_IN`) → F1 → Q3 (ochrana proti přepólování, D na vstupu, S na výstupu) → `24V`. D4 omezí V<sub>GS</sub> Q3 na 15 V. |
+| **Odtahový ventilátor** (24 V, 2pin) | `J9` svorkovnice 5 mm, `Q4` N-MOSFET SOT-23 (jako Q2), `R23` 100 Ω, `R24` 100 k, `D7` B5819W | GPIO12 (`EXH_PWM`, PWM 6A) → R23 → gate Q4, řízené větrání komory |
+| **NTC topení** | `J10` lišta 1×2 (1 = ADC, 2 = GND), `R25` 22k 1 % (Yageo RC0603FR-0722KL), `C26` 100 nF 0402 | 3V3 → R25 → GPIO26/ADC0 (`NTC_ADC`) → NTC 100k B3950 (mimo desku) → GND. C26 umístit u pinu U1. |
+| **Druhý SHT40** (I2C0) | `J11` lišta 1×4 (3V3, GND, SDA, SCL jako J6), `R26`/`R27` 4k7, `C27` 100 nF | GPIO8 = `SDA0`, GPIO9 = `SCL0`. Samostatná sběrnice, takže oba SHT40 můžou mít stejnou adresu 0x44. |
+| **Tepelná pojistka topení** | `J13` svorkovnice 5 mm | 24V → J13 (TCO mimo desku, na tělese topení) → `HEAT_V` → J5 pin 2. D2 zůstává přímo přes topení. |
+| **Lišta GPIO** (list `rozsireni`) | `J12` 2×7, 2,54 mm | 1 = 3V3, 2 a 14 = GND, 3–13 = GP10, GP11, GP16–GP22, GP27, GP28 (přímo z RP2350, bez ochrany) |
+| **Testovací body** (list `rozsireni`) | `TP1`–`TP5` | TP1 24V, TP2 3V3, TP3 1V1 (ploška Ø 1,5 mm), TP4/TP5 GND (drátěné očko pro krokosvorku) |
+| **Testovací body – komunikace** (list `rozsireni`) | `TP6`–`TP19` ploška Ø 1 mm, `TP12` GND očko | TP6/7 SDA/SCL (I2C1), TP8/9 SDA0/SCL0 (I2C0), TP10/11 HX711_DT/SCK (GPIO4/5), TP13/14/15 WL_CLK/WL_CS/WL_DATA (RM2 gSPI, GPIO29/25/24), TP16/17/18 HEAT/FAN/EXH_PWM, TP19 NTC_ADC. Pro logický analyzátor a osciloskop; QSPI flash záměrně bez TP (rychlá, ladí se přes SWD). V layoutu dávat plošky přímo na cestu, bez odboček. |
+| **Montážní otvory** (list `rozsireni`) | `H1`–`H4` M3 | `MountingHole_3.2mm_M3` bez mědi (box z plastu). Pozice podle layoutu; pro uzemnění změnit na `MountingHole_3.2mm_M3_Pad_Via`. |
+| **Stavová LED** | `D6` LED 0603, `R20` 1 k | GPIO0 modulu RM2 (`WL_GPIO0`), stejně jako LED na Pico 2 W. Firmware ji ovládá přes `CYW43_WL_GPIO_LED_PIN`. |
+| **Tlačítko** | `SW1` 6 × 6 mm THT | GPIO15 (`BTN`) proti GND, interní pull-up |
+| **I2C pull-upy** | `R21`, `R22` 4k7 | GPIO2 = SDA, GPIO3 = SCL. Neosazovat, pokud má modul SHT4x vlastní pull-upy. |
+
+### Vybrané součástky (MPN je ve schématu v poli `MPN`)
+
+| Pozice | Součástka | Footprint | Poznámka |
+| :--- | :--- | :--- | :--- |
+| `Q1` topení | Vishay **SiS434DN** (SIS434DN-T1-GE3) | `susicka:Vishay_PowerPAK_1212-8_Single_GSD` | 40 V, 9,2 mΩ @ 4,5 V, V<sub>GS(th)</sub> max 2,2 V. R<sub>DS(on)</sub> při 3,3 V není v datasheetu garantovaný – na prototypu změřit úbytek U<sub>DS</sub>. Footprint = stock PowerPAK s přečíslovanými pady (1 = G, 2 = S, 3 = D). |
+| `Q2`, `Q4` ventilátory | AOS **AO3422** | SOT-23 | 55 V, 2,1 A, R<sub>DS(on)</sub> < 200 mΩ @ V<sub>GS</sub> 2,5 V. Kupovat originál AOS (klony MSKSEMI/JSMSEMI mají jiné parametry). |
+| `Q3` přepólování | AOS **AOD4185** | TO-252-2 (DPAK) | −40 V, −40 A, 20 mΩ @ −4,5 V; V<sub>GS</sub> omezeno D4 na −15 V. |
+| `L2` | Würth **74438356047** (WE-MAPI 4020, 4,7 µH), Mouser 710-74438356047 | `L_Wuerth_MAPI-4020` | I<sub>R</sub> 2,9 A, DCR 76 mΩ. Datasheet AP63203 uvádí 3,9 µH, ve 4×4 mm se ale shání špatně; 4,7 µH je ověřené na SparkFun BabyBuck (AP63203), EVM Diodes používá 6,8 µH. |
+| `R25` (NTC pull-up) | Yageo **RC0603FR-0722KL** (22k 1 %) | 0603 | 22k ≈ odpor NTC 100k B3950 při ~65 °C → největší citlivost v pracovním rozsahu (25 → 90 °C: 2,70 → 0,98 V; se 4k7 jen 3,15 → 2,20 V). |
+| `F1` | Littelfuse **0454004.MR** | `Fuse_Littelfuse-NANO2-451_453` | Nano2 454 Slo-Blo 4 A, stejné pouzdro 6,1 × 2,69 mm jako řada 453. |
+
+TVS `D5` = Littelfuse **SMBJ24CA** (obousměrná, V<sub>R</sub> 24 V, V<sub>BR</sub> min 26,7 V, V<sub>C</sub> 38,9 V). Původní SMBJ26CA omezovala až na ~42 V, tedy nad V<sub>DS</sub> 40 V tranzistoru Q1; SMBJ24CA drží špičky pod 40 V. 24V adaptér ji neotevře (otevírá až od 26,7 V).
+
+**Ověření Q1 na prototypu:** při náběhu topení změřit U<sub>DS</sub> na Q1. Pod ~0,2 V je tranzistor z 3,3 V sepnutý naplno; při vyšší hodnotě hledat jiný Q1 (záloha: Rohm RQ5H030TN – garantovaný při 2,5 V, ale jen 3 A trvale).
+
+`D2` teď používá standardní symbol `Device:D_Schottky`, jehož piny odpovídají ploškám footprintu `D_SMA`. Původní symbol SS14 z knihovny Digi-Key měl piny A/K, ne 1/2, a dioda proto nebyla připojená.
 
 ## Harmonogram
 

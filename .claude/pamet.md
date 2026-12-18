@@ -37,7 +37,7 @@
 
 ## Součástky
 - Jen ověřené díly (datasheet) dostupné na **Mouseru nebo TME**; čísla dílů nevymýšlet. Do schématu pole
-  Manufacturer + MPN, rozpis do `PCB/README.md`. Pasiva 0402/0603, větší jen kvůli napětí/DC biasu.
+  Manufacturer + MPN, rozpis do `CLAUDE.md` (sekce Podrobnosti dílů) a `jlcpcb/BOM_JLCPCB.csv`. Pasiva 0402/0603, větší jen kvůli napětí/DC biasu.
 - Když uživatel neví, co je lepší, dát **jedno doporučení** se zdůvodněním.
 
 ## Modely
