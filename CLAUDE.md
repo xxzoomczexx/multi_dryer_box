@@ -120,6 +120,18 @@ Když druhá větev není na disku:
 - `config.h` s Wi-Fi heslem odebrán z gitu v PCB (`203bbed`) i WEB (`d374922`), ale heslo zůstává
   v historii na GitHubu → heslo k Wi-Fi změnit.
 
+## Nápady na později (nic z toho není schválené ani rozpracované)
+
+Jeden řádek na nápad, podrobnosti jsou v odkazovaném souboru. Nový nápad zapsat sem + rozepsat tam, kam patří.
+
+- **Notifikace do ntfy** (2026-12-19): služba na rpi4 čte telemetrii a posílá „dosušeno“, chybu a „box offline“
+  do ntfy na rpi4 → FIRMWARE `CLAUDE.md`, sekce „Nápad: notifikace do ntfy“.
+- **Tisk z boxu** (režim pro tisk přímo z boxu) → FIRMWARE `CLAUDE.md`, tabulka Režimy.
+- **Do sucha potvrdit i úbytkem hmotnosti** (pozor na teplotní drift tenzometru) → FIRMWARE `CLAUDE.md`, Režim „do sucha“.
+- **Váha: odečet prázdné cívky a hodnocení trendu** → `.claude/mechanika.md`, Vážení.
+- **Lepší tenzometr** (např. TAL220B) → `.claude/mechanika.md`, Vážení.
+- **Box z ABS/ASA** pro vyšší teploty (ABS 70–80 °C) → `.claude/mechanika.md`, Konstrukce boxu.
+
 ## Harmonogram
 
 Říjen 2026 schválení konceptu · listopad–prosinec KiCad + 3D model · leden 2027 osazení a oživení ·
