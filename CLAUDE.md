@@ -178,24 +178,28 @@ Profily: PLA 45–50 °C (při tisku 40–45), PETG 60–65, TPU ~45–55, ABS/P
 - Naměřené hodnoty z oživení (HX711 518 bodů/g, zatížení → hodnota roste; topení, NTC, úbytky na spojích, odhad
   výkonu a ztrát komory, nápad na hlídání účinnosti topení) jsou v PCB `.claude/deska.md`, sekce „Osazení“.
 
-## Nápad: notifikace do ntfy (2026-12-19, zatím NESCHVÁLENO – nic nenasazovat bez souhlasu uživatele)
+## Notifikace do ntfy (běží od 2026-12-19)
 
-Uživatel chce dostávat upozornění na mobil. Na rpi4 už běží ntfy (Docker v `~/monitoring`, `127.0.0.1:2586`, přes Caddy
-jen v tailnetu, bez přihlášení; topic `pi-alerty` patří monitoringu Raspberry Pi).
+Kód je v `nastroje/notify/` (`notify.py`, `Dockerfile`, `docker-compose.yml`, `.env.example`), na rpi4 nasazený
+v `~/drybox-notify` (kontejner `drybox-notify`, `restart: unless-stopped`, síť host). `.env` s heslem je jen na rpi4
+(práva 600, v gitu ignorovaný); obsahuje i adresu dashboardu pro proklik (název tailnetu → nesmí do gitu).
 
-- **Řešení**: malá služba na rpi4 (Python + paho-mqtt v Dockeru, složka `~/drybox-notify`, síť host), která odebírá
-  `drybox/status/#` a při změně stavu pošle HTTP POST na `http://127.0.0.1:2586/susicka`. Firmware se nemění, deska
-  nepotřebuje přístup k ntfy ani další TLS spojení, funguje pro všechny boxy najednou. Zdroják do této větve
-  (`nastroje/notify/`, bez hesel).
-- **Události** (podle předchozí telemetrie boxu):
-  - dosušeno: `drying` → `storing`/`idle` a buď `remaining_min` ≤ 1, nebo `dry_mode` = `auto` a `dry_checks` ≥
-    `dry_checks_need` → normální priorita; jinak „zastaveno“ s nízkou prioritou (ruční stop);
-  - chyba: `status` → `error` → vysoká priorita, text z `error_msg`;
-  - box offline: při `drying`/`storing` 2 min bez telemetrie → vysoká priorita; „zase online“ při návratu.
-  - V notifikaci název boxu, materiál, teplota a vlhkost; hlavička `Click` = adresa dashboardu na rpi4.
-- **Broker**: nový účet `notify` jen s `topic read drybox/status/#` (ACL `~/mqtt/config/acl`, heslo přes
-  `mosquitto_passwd` do `~/mqtt/config/passwd` a do `/root/mqtt-credentials.txt`). Před úpravou zálohovat `acl`
-  a `passwd`; restart Mosquitto na pár sekund odpojí desku i web (samy se připojí znovu).
-- **Možné vylepšení firmwaru**: posílat důvod konce sušení (např. `"finish": "time" / "dry" / "stop"`) – pak služba
-  nemusí důvod odhadovat ze `remaining_min` a `dry_checks`. Při změně upravit sekci MQTT protokol.
-- V ntfy aplikaci si uživatel přidá topic `susicka` (server = ntfy na rpi4).
+- Služba odebírá `drybox/status/#` z Mosquitta (`127.0.0.1:1883`, účet `notify` jen s `topic read drybox/status/#`,
+  heslo v `/root/mqtt-credentials.txt`) a posílá JSON na ntfy `http://127.0.0.1:2586/` do topicu `susicka`
+  (ntfy běží v `~/monitoring`, bez přihlášení, ven jen přes Caddy v tailnetu; `pi-alerty` je monitoring Pi).
+- Události (`evaluate()` porovná předchozí a novou telemetrii boxu):
+  - chyba: `status` → `error`, priorita 5, text z `error_msg` (nebo kódu chyby); i když je box v chybě už při startu služby;
+  - `drying` → `storing`/`idle`: do sucha s `dry_checks` ≥ `dry_checks_need` → „Dosušeno“ (4); do sucha bez
+    potvrzení po pojistce → „Konec sušení“ (4); na čas s předchozím `remaining_min` 0–1 nebo přechod do `storing`
+    → „Dosušeno“ (4); jinak ruční stop → „Zastaveno“ (2);
+  - box offline: ve stavu `drying`/`storing` přes `OFFLINE_S` (120 s) bez telemetrie → priorita 5, po návratu
+    „Zase online“ (3). Když se odpojí sama služba, časy se po připojení obnoví (žádné falešné offline).
+- Ověřeno 2026-12-19 smyšleným boxem `TEST-NOTIFIKACE` (zprávy publikované účtem `mira`): „Dosušeno“ i „Chyba“
+  dorazily do ntfy s prioritou a proklikem, uživatel je dostal na mobil a proklik otevřel dashboard; skutečný box
+  (nečinný) služba odebírá. Skutečné sušení zatím neproběhlo.
+- Nasazení změn: `scp notify.py Dockerfile docker-compose.yml` do `~/drybox-notify/` a tam `docker compose up -d --build`;
+  log `docker logs drybox-notify`. Při zakládání účtu zálohováno `~/mqtt/config/acl.bak-20261219-0024`
+  a `passwd.bak-20261219-0024`, nastavení načteno přes `docker kill -s HUP mosquitto` (bez odpojení klientů).
+- Uživatel si v aplikaci ntfy přidá topic `susicka` na svém serveru ntfy (stejný jako u `pi-alerty`).
+- Možné vylepšení firmwaru: posílat důvod konce sušení (např. `"finish": "time" / "dry" / "stop"`) – služba by ho
+  pak nemusela odhadovat. Při změně upravit sekci MQTT protokol i `evaluate()`.

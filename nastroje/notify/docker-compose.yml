@@ -1,0 +1,10 @@
+# Notifikace sušiček: Mosquitto (127.0.0.1:1883) -> ntfy (127.0.0.1:2586), obojí na stejném rpi4.
+services:
+  drybox-notify:
+    build: .
+    container_name: drybox-notify
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    environment:
+      - TZ=Europe/Prague

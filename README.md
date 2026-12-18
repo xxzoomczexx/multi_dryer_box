@@ -74,3 +74,5 @@ Box posílá jednou za sekundu stav a hodnoty čidel jako JSON na `drybox/status
 ```
 
 Broker je Mosquitto na mém Raspberry Pi s heslem. Z jiné sítě se k němu box dostane přes Tailscale Funnel, spojení je šifrované (TLS).
+
+Na stejném Raspberry Pi běží malá služba ze složky `nastroje/notify/`, která mi přes ntfy pošle na mobil upozornění, když je filament dosušený, když box hlásí chybu nebo když během sušení přestane posílat data.
