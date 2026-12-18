@@ -27,11 +27,41 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
   posílá telemetrii přímo přes Wi-Fi/MQTT. Box ID = výrobní číslo čipu (`pico_get_unique_board_id_string`,
   16 hex znaků, v JSON jako string) → web sám přidá kartu nového boxu
   (ověřeno: Pico 1 W se přihlásilo na web jako další box).
-- Starší README zmiňují RP2040 sensor nody + Master Node přes CAN/RS-485/I2C – to je původní/výhledová
-  kaskádová varianta, aktuální deska žádný transceiver nemá.
-- MQTT: `drybox/status/{id}` (JSON: id, weight, temp, hum, dry_state, status, type; 1 Hz),
-  `drybox/commands` (spínání ohřevu, materiálový profil). Broker `test.mosquitto.org`, web přes `wss://…:8081/mqtt`.
-- Firmware zatím simuluje hodnoty senzorů; Wi-Fi + MQTT funguje.
+- **Master Node / kaskáda RP2040 sensor nodů přes CAN/RS-485/I2C je zrušená** (2026-12-18, uživatel: „teď se na to
+  nehrajeme“) – z firmwaru i README odstraněno, nepoužívat ani v textech práce. (`GEMINI_README.md` ve FIRMWARE
+  ji ještě popisuje – nespolehlivý text od Gemini.)
+- MQTT (od 2026-12-18): **vlastní broker Mosquitto na rpi4 uživatele** (Docker `~/mqtt`, heslo + ACL), Pico se připojuje
+  přes **Tailscale Funnel** `<rpi4>.ts.net:10000` (TLS 1.2, ověření certifikátu ISRG Root X1/X2 v `ca_cert.h`, SNI),
+  funguje z libovolné sítě (otestováno přes mobilní hotspot). Účty: `drybox` (deska), `dashboard` (web), `monitor`
+  (Uptime Kuma). Dashboard běží i na rpi4 (Caddy :8447, `/mqtt` = websocket, jen zařízení uživatele).
+  Veřejný `test.mosquitto.org` se už nepoužívá.
+- Topicy: `drybox/status/{id}` (JSON 1 Hz: id, name, weight, temp, hum, dry_state, status idle/drying/storing/error,
+  type, target_temp, duration_min, remaining_min, store_temp, max_temp), příkazy `drybox/commands/{id}`
+  (i společný `drybox/commands` s polem id): `start`, `stop`, `toggle`, `set_material` (materiál + doporučený profil),
+  `config` (name, type, target_temp, duration_min, store_temp). Formát podrobně ve FIRMWARE `README.md`.
+- **Nastavení boxu přes web** (displej a enkodér na desce nejsou): ozubené kolečko na kartě → název, materiál,
+  teplota (strop `MAX_CHAMBER_TEMP_C` = 65 °C kvůli PETG boxu), délka sušení (0 = bez limitu, max 72 h), po dosušení
+  vypnout / skladovat 30–45 °C. Firmware ukládá do posledního sektoru flash (`flash_safe_execute`), po startu je
+  ohřev vždy vypnutý. Profily materiálů jsou stejné v `main.c` i `index.html`.
+- **Ostrý firmware (2026-12-18)**: simulace nahrazena skutečným hardwarem – ovladače `hw.c` převzaté z `test_desky`
+  (SHT40 ×2, NTC GP28, HX711, PWM ventilátorů, topení GP14). Regulace: PI na teplotu komory (SHT40 J6), okno 10 s,
+  střída max. 85 %, Kp 0,10 / Ki 0,0005 (NEODLADĚNO – ladit při testu v boxu). Chladič NTC: > 85 °C ubírá, > 100 °C vypne.
+  Odtah: AH uvnitř > venku + 3 g/m³ → 20 s, pauza 3 min, jen při sušení. Cirkulace při ohřevu + doběh (min 1 min / NTC > 45 °C).
+  Chyby (topení vyp., potvrzení `stop`): sht_chamber, ntc, overheat (komora > strop + 10), no_heat / no_airflow
+  (5 min střída ≥ 70 % a komora +< 0,5 °C). Váha: průměr 10 s, tára/kalibrace z webu do flash (výchozí 518 bodů/g,
+  hmotnost = (raw − tára) / měřítko). Watchdog 8 s, Wi-Fi neblokující (regulace běží i při výpadku sítě).
+  Ostrý firmware **staví na ovladačích z oživení** (`test_desky` beze změny, dál slouží k diagnostice); nová je jen logika nad nimi.
+  Ověřeno 2026-12-18 jen bez připojených čidel (start odmítnut chybou sht_chamber); **topení s novým firmwarem zatím netestované**.
+- **Stav desky 2026-12-18** (konzole COM6 + MQTT, box online přes hotspot): čidla **nejsou připojená** → očekávané hodnoty
+  `temp`/`hum`/`temp_out` = null (SHT40 neodpovídá), `heater_temp` ≈ 101,6 °C (NTC / pull-up 22k na J12 nezapojený → ADC
+  u maxima, čte se jako horký = bezpečná strana, start nejde), `weight` null (HX711 / tára). Nejde o chybu firmwaru.
+- **Konzole**: UART0 J2 → Debug Probe COM6, 115200 8N1. Po startu banner + ID, `[WIFI]`, `[MQTT]`, pak každou
+  sekundu `[TELEMETRY] {json}` (jen když je MQTT spojení); události `[ČIDLA]`, `[STAV]`, `[CHYBA]`, `[REGULACE]`,
+  `[VĚTRÁNÍ]`, `[VÁHA]`, `[CONFIG]`. Klávesa `s` / mezera = start/stop sušení (jako SW1). COM6 umí mít obsazený
+  sériový monitor uživatele → pak číst telemetrii z brokeru (`drybox/status/#`).
+- **Další krok – první test s čidly** (spouští uživatel u desky, ne na dálku): zapojit SHT40 J6 + J11, NTC + 22k na J12,
+  HX711 → zkontrolovat pokojové hodnoty místo null / ~100 °C → tára prázdné kolébky a kalibrace závažím v nastavení
+  na webu → krátké sušení s nízkým cílem (35–40 °C) a sledovat střídu, T komory, T NTC → doladit Kp/Ki a limity chladiče.
 
 ## Hardware (PCB)
 
@@ -86,7 +116,8 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
   trvale – náběh PTC 3–5 A by ho přetěžoval. 40V+ MOSFET s garantovaným 2,5V buzením a ≥ 5 A se nenašel.
 - **BOM.md a PCB/README.md nejsou spolehlivé** (generované Gemini pro jeho layout, cca 50 % špatně) – nebrat jako zdroj pravdy.
 - Firmware/web na GitHubu je testovací verze pro Pico W; nesoulady se opraví v kódu.
-  ID z výrobního čísla je znovu implementované (FIRMWARE `42b6fb4`); původní verze byla možná na jiném PC.
+  ID z výrobního čísla (FIRMWARE `42b6fb4`) přepsal commit `6957c26` zpátky na MAC % 8 → 2026-12-18 znovu vráceno.
+  Firmware: deska `pico2_w` (CMake default), konzole na UART0 (GP0/GP1, J2) místo USB, nahrává se přes SWD (`.elf`).
   Projekt používá Pico SDK 2.3.1 / toolchain 15_2_Rel1; ve VS Code otevírat přímo složku `FIRMWARE`, ne kořen.
 
 ## Princip fungování
@@ -187,7 +218,7 @@ Profily: PLA 45–50 °C (při tisku 40–45), PETG 60–65, TPU ~45–55, ABS/P
 - ✅ NTC 100k (jako v 3D tiskárnách) přímo u topení na ADC GPIO26 + 4,7 k pull-up: vypnout topení při
   přehřátí tělesa nebo když SHT40 přestane odpovídat. 💡 Watchdog ve firmwaru. ✅ Tepelná pojistka v obvodu topení (svorkovnice J13, TCO na tělese topení;
   vybavovací teplota musí být s rezervou nad provozní teplotou tělesa, protože holding temperature bývá jen ~75–85 °C u 98°C typů).
-- Veřejný broker → před ostrým ovládáním topení přejít na broker s heslem.
+- ✅ Broker s heslem a ACL místo veřejného (2026-12-18), spojení boxu šifrované TLS.
 
 ## Stav layoutu (2026-10-20)
 

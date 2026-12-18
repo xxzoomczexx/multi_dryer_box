@@ -7,7 +7,8 @@
   Důležité nové poznatky zapisovat sem nebo do `CLAUDE.md`, ne jen do lokální paměti.
 - Složky se na PC liší: na jednom je `multi_dryer_box_PCB` bare repo se třemi worktree (PCB/FIRMWARE/WEB, viz `CLAUDE.md`),
   na druhém je `multi_dryer_box_PCB` obyčejný klon jen větve PCB (fetch refspec jen PCB) a FIRMWARE je vedle
-  v `../multi_dryer_box`. Před pullem/pushem ověřit `git worktree list` a `git branch -vv`.
+  v `../multi_dryer_box` (větev FIRMWARE) a WEB jako worktree v `../multi_dryer_box_WEB`.
+  Před pullem/pushem ověřit `git worktree list` a `git branch -vv`.
 
 ## Jak pracovat s KiCadem
 - KiCad soubory upravovat jen když KiCad **neběží**; nejdřív na kopii, pak zkontrolovat, že se originál nezměnil.
