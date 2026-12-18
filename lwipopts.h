@@ -51,6 +51,18 @@
 
 #define LWIP_NETCONN                0
 
+// TLS pro MQTT (lwIP "altcp" vrstva nad mbedtls)
+// altcp funguje i bez TLS, takze firmware jde prepnout pres MQTT_USE_TLS v config.h
+#define LWIP_ALTCP                  1
+#define LWIP_ALTCP_TLS              1
+#define LWIP_ALTCP_TLS_MBEDTLS      1
+// Certifikat serveru se MUSI overit (vychozi hodnota v lwIP je jen "optional")
+#define ALTCP_MBEDTLS_AUTHMODE      MBEDTLS_SSL_VERIFY_REQUIRED
+
+// MQTT klient
+#define MQTT_OUTPUT_RINGBUF_SIZE    2048
+#define MQTT_REQ_MAX_IN_FLIGHT      5
+
 // Debugging nastavení
 #define LWIP_DEBUG                  0
 

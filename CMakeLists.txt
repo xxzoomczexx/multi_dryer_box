@@ -35,7 +35,7 @@ endif()
 # ====================================================
 
 # Nastavení desky na Pico 2 W (RP2350 s Wi-Fi)
-set(PICO_BOARD pico_w CACHE STRING "Board type")
+set(PICO_BOARD pico2_w CACHE STRING "Board type")
 
 # Načtení Pico SDK
 include(pico_sdk_import.cmake)
@@ -48,22 +48,33 @@ pico_sdk_init()
 # Cílová binárka
 add_executable(drybox_firmware
     main.c
+    hw.c                   # ovladače hardwaru (SHT40, NTC, HX711, ventilátory, topení)
 )
 
 pico_set_program_name(drybox_firmware "drybox_firmware")
 pico_set_program_version(drybox_firmware "1.0")
 
-# Konfigurace stdio: USB CDC zapnuto pro ladění
-pico_enable_stdio_uart(drybox_firmware 0)
-pico_enable_stdio_usb(drybox_firmware 1)
+# Konfigurace stdio: deska nemá USB (USB_DP/DM nezapojené) -> konzole na UART0
+# GP0 = TX, GP1 = RX (konektor J2), 115200 Bd - čte se přes Raspberry Pi Debug Probe
+pico_enable_stdio_uart(drybox_firmware 1)
+pico_enable_stdio_usb(drybox_firmware 0)
 
 # Linkování knihoven z Pico SDK pro Wi-Fi (cyw43_arch) a MQTT (lwIP)
 target_link_libraries(drybox_firmware
     pico_stdlib
     pico_cyw43_arch_lwip_threadsafe_background
     pico_lwip_mqtt
+    pico_lwip_mbedtls      # TLS (altcp_tls) pro sifrovane MQTT
+    pico_mbedtls           # mbedtls knihovna (konfigurace v mbedtls_config.h)
     pico_time
+    pico_unique_id         # ID boxu z výrobního čísla čipu
+    pico_flash             # flash_safe_execute (uložení nastavení)
+    hardware_flash
     hardware_timer
+    hardware_adc           # NTC na chladiči topení
+    hardware_i2c           # 2x SHT40
+    hardware_pwm           # ventilátory
+    hardware_watchdog
 )
 
 target_include_directories(drybox_firmware PRIVATE
