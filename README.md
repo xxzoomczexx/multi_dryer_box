@@ -16,7 +16,7 @@ Dashboard je nasazen jako plně statická single-file aplikace:
 - 📊 **Real-time Grafy (Chart.js):** Vykreslování historie úbytku hmotnosti v čase (posledních 5 minut) pro každý box.
 - ⚡ **Plug & Play Multi-Box:** Karty pro nové sušičky se generují automaticky při přijetí zprávy z nového ID.
 - 🎛️ **Vzdálené Řízení:** Spuštění/zastavení sušení a rychlý výběr materiálu (PLA, PETG, ABS, ASA, TPU, PA, PC, PVA, HIPS) – box nastaví doporučenou teplotu a dobu.
-- 🔧 **Nastavení boxu:** Formulář u každé karty (název, materiál, teplota, délka sušení, co dělat po dosušení). Box nastavení uloží do flash; teplotu omezí strop boxu (`max_temp`, box z PETG 65 °C). Karta ukazuje cíl a zbývající čas.
+- 🔧 **Nastavení boxu:** Formulář u každé karty (název, materiál, teplota, režim *na čas* / *do sucha* podle vlhkosti, délka nebo max. doba, co dělat po dosušení). Box nastavení uloží do flash; teplotu omezí strop boxu (`max_temp`, box z PETG 65 °C). Karta ukazuje cíl a zbývající čas, u režimu do sucha počet měření bez přírůstku vlhkosti (např. „suché 2/3“).
 - ⚙️ **Konfigurace MQTT Brokeru:** URL brokeru, topicy i přihlašovací údaje v UI. Na Raspberry Pi se dashboard připojí sám k `wss://<adresa>/mqtt` (vlastní Mosquitto s heslem, účet `dashboard`); na GitHub Pages se adresa brokeru zadá v nastavení. Příkazy jdou na `drybox/commands/<ID boxu>`.
 - 🎨 **Moderní Dark Mode:** Responzivní UI postavené na **Tailwind CSS**.
 

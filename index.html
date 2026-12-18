@@ -138,15 +138,23 @@
                     <select id="cfgMaterial" onchange="applyProfileToForm()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"></select>
                     <p id="cfgProfileHint" class="text-xs text-slate-500 mt-1"></p>
                 </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Režim sušení</label>
+                    <select id="cfgMode" onchange="updateModeLabels(true)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        <option value="time">Na čas</option>
+                        <option value="auto">Do sucha (podle vlhkosti)</option>
+                    </select>
+                    <p id="cfgModeHint" class="text-xs text-slate-500 mt-1"></p>
+                </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-300 mb-1.5">Teplota (°C)</label>
                         <input type="number" id="cfgTemp" min="30" max="65" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1.5">Délka (h)</label>
+                        <label id="cfgHoursLabel" class="block text-sm font-medium text-slate-300 mb-1.5">Délka (h)</label>
                         <input type="number" id="cfgHours" min="0" max="72" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                        <p class="text-xs text-slate-500 mt-1">0 = bez omezení</p>
+                        <p id="cfgHoursHint" class="text-xs text-slate-500 mt-1">0 = bez omezení</p>
                     </div>
                 </div>
                 <div>
@@ -562,6 +570,8 @@
             t.max = maxT;
             t.value = typeof d.target_temp === 'number' ? Math.round(d.target_temp) : '';
             document.getElementById('cfgHours').value = typeof d.duration_min === 'number' ? +(d.duration_min / 60).toFixed(1) : '';
+            document.getElementById('cfgMode').value = d.dry_mode === 'auto' ? 'auto' : 'time';
+            updateModeLabels(false);
             const storing = typeof d.store_temp === 'number' && d.store_temp > 0;
             document.getElementById('cfgAfter').value = storing ? 'store' : 'off';
             document.getElementById('cfgStoreWrap').classList.toggle('hidden', !storing);
@@ -590,11 +600,30 @@
             hint.innerText = txt;
         }
 
+        // U "do sucha" je doba jen pojistka -> dvojnásobek doporučené doby (max. 72 h)
+        function profileHours(p) {
+            const auto = document.getElementById('cfgMode').value === 'auto';
+            return Math.min(72, (auto ? 2 : 1) * p.minutes / 60);
+        }
+
+        function updateModeLabels(fromUser) {
+            const auto = document.getElementById('cfgMode').value === 'auto';
+            document.getElementById('cfgHoursLabel').innerText = auto ? 'Max. doba (h)' : 'Délka (h)';
+            document.getElementById('cfgHoursHint').innerText = auto ? 'pojistka, 0 = 24 h' : '0 = bez omezení';
+            document.getElementById('cfgModeHint').innerText = auto
+                ? 'Suší a větrá, dokud filament pouští vlhkost: po provětrání box měří, jak rychle v komoře roste vlhkost. Skončí, když 3 měření po sobě nepřibývá (nejdřív po 2 h).'
+                : 'Suší nastavenou dobu.';
+            if (fromUser) {
+                const p = PROFILES[document.getElementById('cfgMaterial').value];
+                if (p) document.getElementById('cfgHours').value = profileHours(p);
+            }
+        }
+
         function applyProfileToForm() {
             const p = PROFILES[document.getElementById('cfgMaterial').value];
             if (p) {
                 document.getElementById('cfgTemp').value = Math.min(p.temp, maxTempFor(configBoxId));
-                document.getElementById('cfgHours').value = p.minutes / 60;
+                document.getElementById('cfgHours').value = profileHours(p);
             }
             updateProfileHint();
         }
@@ -622,7 +651,8 @@
                 type: document.getElementById('cfgMaterial').value,
                 target_temp: temp,
                 duration_min: Math.round(hours * 60),
-                store_temp: store
+                store_temp: store,
+                dry_mode: document.getElementById('cfgMode').value
             };
             const boxId = configBoxId;
             if (!sendBoxCommand(boxId, cfg)) return;
@@ -673,7 +703,19 @@
 
             // Profil sušení
             ui.target.innerText = typeof data.target_temp === 'number' ? data.target_temp.toFixed(0) : '--';
-            if (typeof data.remaining_min === 'number' && data.remaining_min >= 0) {
+            ui.timer.title = '';
+            if (data.dry_mode === 'auto' && data.status === 'drying') {
+                // Do sucha: kolik měření po sobě už nepřibývá vlhkost (+ rychlost a pojistka v nápovědě)
+                ui.timerLabel.innerText = 'Do sucha';
+                ui.timer.innerText = `suché ${data.dry_checks ?? 0}/${data.dry_checks_need ?? 3}`;
+                ui.timer.title = (typeof data.dry_rate === 'number'
+                    ? `Vlhkost v komoře roste o ${data.dry_rate.toFixed(2)} g/m³ za hodinu. ` : 'Čeká na první měření. ')
+                    + (typeof data.remaining_min === 'number' && data.remaining_min >= 0
+                        ? `Pojistka skončí za ${formatMinutes(data.remaining_min)}.` : '');
+            } else if (data.dry_mode === 'auto') {
+                ui.timerLabel.innerText = 'Režim';
+                ui.timer.innerText = 'do sucha';
+            } else if (typeof data.remaining_min === 'number' && data.remaining_min >= 0) {
                 ui.timerLabel.innerText = 'Zbývá';
                 ui.timer.innerText = formatMinutes(data.remaining_min);
             } else {
