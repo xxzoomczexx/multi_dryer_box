@@ -177,3 +177,25 @@ Profily: PLA 45–50 °C (při tisku 40–45), PETG 60–65, TPU ~45–55, ABS/P
 - Checklist testů je v `README.md` (sekce „Stav a testy“) – po testu odškrtnout a výsledky zapsat sem.
 - Naměřené hodnoty z oživení (HX711 518 bodů/g, zatížení → hodnota roste; topení, NTC, úbytky na spojích, odhad
   výkonu a ztrát komory, nápad na hlídání účinnosti topení) jsou v PCB `.claude/deska.md`, sekce „Osazení“.
+
+## Nápad: notifikace do ntfy (2026-12-19, zatím NESCHVÁLENO – nic nenasazovat bez souhlasu uživatele)
+
+Uživatel chce dostávat upozornění na mobil. Na rpi4 už běží ntfy (Docker v `~/monitoring`, `127.0.0.1:2586`, přes Caddy
+jen v tailnetu, bez přihlášení; topic `pi-alerty` patří monitoringu Raspberry Pi).
+
+- **Řešení**: malá služba na rpi4 (Python + paho-mqtt v Dockeru, složka `~/drybox-notify`, síť host), která odebírá
+  `drybox/status/#` a při změně stavu pošle HTTP POST na `http://127.0.0.1:2586/susicka`. Firmware se nemění, deska
+  nepotřebuje přístup k ntfy ani další TLS spojení, funguje pro všechny boxy najednou. Zdroják do této větve
+  (`nastroje/notify/`, bez hesel).
+- **Události** (podle předchozí telemetrie boxu):
+  - dosušeno: `drying` → `storing`/`idle` a buď `remaining_min` ≤ 1, nebo `dry_mode` = `auto` a `dry_checks` ≥
+    `dry_checks_need` → normální priorita; jinak „zastaveno“ s nízkou prioritou (ruční stop);
+  - chyba: `status` → `error` → vysoká priorita, text z `error_msg`;
+  - box offline: při `drying`/`storing` 2 min bez telemetrie → vysoká priorita; „zase online“ při návratu.
+  - V notifikaci název boxu, materiál, teplota a vlhkost; hlavička `Click` = adresa dashboardu na rpi4.
+- **Broker**: nový účet `notify` jen s `topic read drybox/status/#` (ACL `~/mqtt/config/acl`, heslo přes
+  `mosquitto_passwd` do `~/mqtt/config/passwd` a do `/root/mqtt-credentials.txt`). Před úpravou zálohovat `acl`
+  a `passwd`; restart Mosquitto na pár sekund odpojí desku i web (samy se připojí znovu).
+- **Možné vylepšení firmwaru**: posílat důvod konce sušení (např. `"finish": "time" / "dry" / "stop"`) – pak služba
+  nemusí důvod odhadovat ze `remaining_min` a `dry_checks`. Při změně upravit sekci MQTT protokol.
+- V ntfy aplikaci si uživatel přidá topic `susicka` (server = ntfy na rpi4).
