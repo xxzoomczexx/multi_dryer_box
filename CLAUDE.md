@@ -52,12 +52,18 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
   hmotnost = (raw − tára) / měřítko). Watchdog 8 s, Wi-Fi neblokující (regulace běží i při výpadku sítě).
   Ostrý firmware **staví na ovladačích z oživení** (`test_desky` beze změny, dál slouží k diagnostice); nová je jen logika nad nimi.
   Ověřeno 2026-12-18 jen bez připojených čidel (start odmítnut chybou sht_chamber); **topení s novým firmwarem zatím netestované**.
+- **Režim „do sucha“ (2026-12-18, nápad uživatele)**: místo pevné doby suší, dokud filament pouští vlhkost.
+  Cyklus provětrat 20 s → 1 min → 10 min měřit nárůst AH v zavřené komoře (regrese, jen SHT40 v komoře → nevadí
+  odchylka mezi čidly). Hotovo = 3 měření po sobě < 1 g/m³/h a ≥ 2 h; `duration_min` = pojistka (0 = 24 h, web
+  předvyplní 2× profil). Proč ne „vlhkost se přestala měnit“: ustálí se i mokrý filament (přítok = únik netěsnostmi).
+  Konstanty `AUTO_*` v `main.c` NEOVĚŘENÉ – při testu s mokrým a suchým filamentem odečíst `dry_rate` z telemetrie
+  a podle toho upravit práh. Možné rozšíření: druhé potvrzení přes úbytek hmotnosti (pozor na teplotní drift tenzometru).
 - **Stav desky 2026-12-18** (konzole COM6 + MQTT, box online přes hotspot): čidla **nejsou připojená** → očekávané hodnoty
   `temp`/`hum`/`temp_out` = null (SHT40 neodpovídá), `heater_temp` ≈ 101,6 °C (NTC / pull-up 22k na J12 nezapojený → ADC
   u maxima, čte se jako horký = bezpečná strana, start nejde), `weight` null (HX711 / tára). Nejde o chybu firmwaru.
 - **Konzole**: UART0 J2 → Debug Probe COM6, 115200 8N1. Po startu banner + ID, `[WIFI]`, `[MQTT]`, pak každou
   sekundu `[TELEMETRY] {json}` (jen když je MQTT spojení); události `[ČIDLA]`, `[STAV]`, `[CHYBA]`, `[REGULACE]`,
-  `[VĚTRÁNÍ]`, `[VÁHA]`, `[CONFIG]`. Klávesa `s` / mezera = start/stop sušení (jako SW1). COM6 umí mít obsazený
+  `[VĚTRÁNÍ]`, `[VÁHA]`, `[CONFIG]`. Klávesa `s` / mezera = start/stop sušení (jako SW1). Debug Probe posílá data jen při zapnutém **DTR** (v PowerShellu `DtrEnable = $true`). COM6 umí mít obsazený
   sériový monitor uživatele → pak číst telemetrii z brokeru (`drybox/status/#`).
 - **Další krok – první test s čidly** (spouští uživatel u desky, ne na dálku): zapojit SHT40 J6 + J11, NTC + 22k na J12,
   HX711 → zkontrolovat pokojové hodnoty místo null / ~100 °C → tára prázdné kolébky a kalibrace závažím v nastavení
