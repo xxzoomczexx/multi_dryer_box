@@ -8,15 +8,16 @@ GitHub: https://github.com/xxzoomczexx/multi_dryer_box · Web: https://xxzoomcze
 
 ## Struktura složek
 
-Tahle složka je bare git repozitář (`.git`, `core.bare=true`) se třemi worktree:
+Na jednom PC je tahle složka bare git repozitář (`.git`, `core.bare=true`) se třemi worktree (na druhém PC je rozložení
+jiné – viz `.claude/pamet.md`):
 
 | Složka | Větev | Obsah |
 |---|---|---|
 | `PCB/` | `PCB` | KiCad 9 projekt `susicka_filamentu.kicad_pro` |
 | `FIRMWARE/` | `FIRMWARE` | C, Pico SDK 2.x, lwIP MQTT (`main.c`, `serial_mqtt_bridge.py`) |
-| `WEB/` | `WEB` | single-file dashboard `index.html` (Tailwind, mqtt.js, Chart.js) |
+| `WEB/` | `WEB` | single-file dashboard `index.html` (vlastní CSS styl „Terminál 95“, mqtt.js, Chart.js); GitHub Pages servíruje tuto větev |
 
-Větev `main` není checkoutnutá (`git worktree add MAIN main`). Git příkazy spouštět uvnitř podsložek.
+Větev `main` (výchozí na GitHubu) není checkoutnutá (`git worktree add MAIN main`); její README je ze září 2026 a zastaralé. Git příkazy spouštět uvnitř podsložek.
 Subagenti v `.claude/agents/`: `hledac` (Haiku – jen hledání/čtení souborů), `pcb-navrhar` (Opus – PCB, schéma,
 součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání → Haiku, těžké nebo PCB → Opus.
 `soucastky.xlsx` (zde v kořeni, mimo git) = nákupní seznam hlavních součástek + tabulka zapojení RM2.
@@ -28,17 +29,16 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
   16 hex znaků, v JSON jako string) → web sám přidá kartu nového boxu
   (ověřeno: Pico 1 W se přihlásilo na web jako další box).
 - **Master Node / kaskáda RP2040 sensor nodů přes CAN/RS-485/I2C je zrušená** (2026-12-18, uživatel: „teď se na to
-  nehrajeme“) – z firmwaru i README odstraněno, nepoužívat ani v textech práce. (`GEMINI_README.md` ve FIRMWARE
-  ji ještě popisuje – nespolehlivý text od Gemini.)
+  nehrajeme“) – z firmwaru i README odstraněno, nepoužívat ani v textech práce. (`GEMINI_README.md` smazán 2026-12-18.)
 - MQTT (od 2026-12-18): **vlastní broker Mosquitto na rpi4 uživatele** (Docker `~/mqtt`, heslo + ACL), Pico se připojuje
   přes **Tailscale Funnel** `<rpi4>.ts.net:10000` (TLS 1.2, ověření certifikátu ISRG Root X1/X2 v `ca_cert.h`, SNI),
   funguje z libovolné sítě (otestováno přes mobilní hotspot). Účty: `drybox` (deska), `dashboard` (web), `monitor`
   (Uptime Kuma). Dashboard běží i na rpi4 (Caddy :8447, `/mqtt` = websocket, jen zařízení uživatele).
   Veřejný `test.mosquitto.org` se už nepoužívá.
-- Topicy: `drybox/status/{id}` (JSON 1 Hz: id, name, weight, temp, hum, dry_state, status idle/drying/storing/error,
-  type, target_temp, duration_min, remaining_min, store_temp, max_temp), příkazy `drybox/commands/{id}`
-  (i společný `drybox/commands` s polem id): `start`, `stop`, `toggle`, `set_material` (materiál + doporučený profil),
-  `config` (name, type, target_temp, duration_min, store_temp). Formát podrobně ve FIRMWARE `README.md`.
+- Topicy: `drybox/status/{id}` (JSON 1 Hz: stav, chyba, nastavení, čidla komory/venku/chladiče, váha, topení,
+  ventilátory, režim do sucha), příkazy `drybox/commands/{id}` (i společný `drybox/commands` s polem id): `start`,
+  `stop` (zároveň potvrdí chybu), `toggle`, `set_material`, `config` (name, type, target_temp, duration_min, store_temp,
+  dry_mode), `tare`, `calibrate`. Úplný formát je ve FIRMWARE `README.md` – zdroj pravdy, tady jen přehled.
 - **Nastavení boxu přes web** (displej a enkodér na desce nejsou): ozubené kolečko na kartě → název, materiál,
   teplota (strop `MAX_CHAMBER_TEMP_C` = 65 °C kvůli PETG boxu), délka sušení (0 = bez limitu, max 72 h), po dosušení
   vypnout / skladovat 30–45 °C. Firmware ukládá do posledního sektoru flash (`flash_safe_execute`), po startu je
@@ -77,11 +77,12 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
 - Topení (rozhodnuto 2026-11-25): **výkonový rezistor Arcol HS50 10R J** (TME, 10 Ω, 50 W, hliníkové pouzdro 72,5 × 29,7 × 14,8 mm)
   na chladiči Fischer SK 189 100 AL (TME, 100 × 41,5 × 34, základna 8 mm, TCO a NTC za rezistorem; SK 100 100 nebyl skladem) s ventilátorem 5015 – model `mechanika/topny_modul/topny_modul.py` (rozměry z datasheetu Arcol HS: 2 díry Ø 3,2 úhlopříčně, rozteč 39,7 × 21,4 mm → šrouby M3).
   Při 24 V 2,4 A / 57,6 W bez náběhového rázu → firmware omezí střídu na max. ~85 % (≈ 49 W). Nahrazuje PTC
-  (RS 336-739 drahá doprava, AliExpress PTC nejisté parametry); zapojení desky beze změny (J5, Q1 na GPIO14, pomalé PWM ~1 Hz, PID).
+  (RS 336-739 drahá doprava, AliExpress PTC nejisté parametry); zapojení desky beze změny (J5, Q1 na GPIO14; firmware spíná v 10s okně, PI regulátor).
 - Senzory: SHT4x přes I2C (J6: 3V3, GND, SCL GPIO3, SDA GPIO2), HX711 + tenzometr (J7: 3V3, GND, SCK GPIO5, DT GPIO4).
 - Výstupy a další vstupy (list `vystupy.kicad_sch`): GPIO13 = ventilátor (J8), GPIO14 = topení (J5),
   **GPIO12 = odtahový ventilátor** (J9), **GPIO8/9 = I2C0 pro druhý SHT40** (J11: 3V3, GND, SDA, SCL),
-  **GPIO26 = NTC topení** (J10: ADC, GND), GPIO15 = tlačítko, RM2 GPIO0 = stavová LED.
+  **GPIO26 = NTC topení** (J10: ADC, GND – na prototypu neosazeno, NTC je na **GP28 / J12** s pull-upem 22k mimo desku),
+  GPIO15 = tlačítko, RM2 GPIO0 = stavová LED.
 - Tepelná pojistka topení: svorkovnice J13 v sérii (24V → J13 → `HEAT_V` → J5.2), TCO je mimo desku na tělese topení.
 - List `rozsireni.kicad_sch`: lišta J12 2×7 s volnými GPIO (GP10, 11, 16–22, 27, 28 + 3V3 + 2× GND) a testovací body
   TP1 24V, TP2 3V3, TP3 1V1 (ploška 1,5 mm), TP4/TP5 GND (očko pro krokosvorku).
@@ -121,7 +122,7 @@ součástky, výpočty a vše náročné). Uživatel chce: jednoduché hledání
   Alternativa Q1 zvažovaná a zamítnutá: Rohm RQ5H030TN (45 V, garantovaný při 2,5 V, sedí na SOT-23), ale jen 3 A
   trvale – náběh PTC 3–5 A by ho přetěžoval. 40V+ MOSFET s garantovaným 2,5V buzením a ≥ 5 A se nenašel.
 - **BOM.md a PCB/README.md nejsou spolehlivé** (generované Gemini pro jeho layout, cca 50 % špatně) – nebrat jako zdroj pravdy.
-- Firmware/web na GitHubu je testovací verze pro Pico W; nesoulady se opraví v kódu.
+- Firmware ve větvi FIRMWARE je od 2026-12-18 ostrý pro tuto desku (RP2350A + RM2), web ve větvi WEB k němu patří.
   ID z výrobního čísla (FIRMWARE `42b6fb4`) přepsal commit `6957c26` zpátky na MAC % 8 → 2026-12-18 znovu vráceno.
   Firmware: deska `pico2_w` (CMake default), konzole na UART0 (GP0/GP1, J2) místo USB, nahrává se přes SWD (`.elf`).
   Projekt používá Pico SDK 2.3.1 / toolchain 15_2_Rel1; ve VS Code otevírat přímo složku `FIRMWARE`, ne kořen.
@@ -136,7 +137,7 @@ Značení: ✅ rozhodnuto · 💡 návrh (zatím nerozhodnuto).
   ABS/ASA výrobce na A1 nedoporučuje (otevřená tiskárna, kroucení velkých stěn) → stěny, přepážka, kolébka z PETG,
   jen malé horké díly (kanál/rukáv kolem topení, držák rezistoru) z ASA. Zvenku XPS/EPS 10 mm.
   V PETG boxu komora max. ~65 °C (PLA, PETG, TPU); ABS 70–80 °C až v boxu z ABS/ASA (tiskárna s krytem).
-- ✅ Dva oddíly oddělené izolovanou přepážkou: **sušicí komora** (cívka, PTC, ventilátor, SHT40)
+- ✅ Dva oddíly oddělené izolovanou přepážkou: **sušicí komora** (cívka, topení, ventilátor, SHT40)
   a **oddíl elektroniky** (deska, tenzometr) – teplo se k elektronice a tenzometru nedostane.
 - 💡 Komora nad elektronikou; přepážka dvojitá se vzduchovou mezerou nebo s pěnou/korkem,
   oddíl elektroniky větraný ven (ne do komory).
@@ -154,7 +155,8 @@ Značení: ✅ rozhodnuto · 💡 návrh (zatím nerozhodnuto).
     šroub jako **doraz proti přetížení** (~0,5 mm);
   - nic jiného než cívka nesmí ležet na kolébce (např. silikagel by svým přírůstkem vody kazil měření úbytku).
 - Firmware: průměrovat 10–30 s (při tisku filament cívku tahá → kolísání), úbytek hodnotit z trendu;
-  tára s prázdnou kolébkou, odečet hmotnosti prázdné cívky.
+  tára s prázdnou kolébkou, odečet hmotnosti prázdné cívky. (Ostrý FW 2026-12-18: průměr 10 s, tára + kalibrace z webu;
+  odečet prázdné cívky ani hodnocení trendu zatím nejsou.)
 
 ### Ohřev a cirkulace
 - ✅ Topný rezistor HS50 (dříve PTC) na chladiči ohřívá vzduch, ventilátor (24 V, PWM na GPIO13) ho rozhání po komoře a cirkuluje.
@@ -207,22 +209,23 @@ se zpomalí – vlhkost musí z komory pryč. Uživatel zvažuje silikagel nebo 
 - 💡 Doporučená kombinace: **sušení = ohřev + cirkulace + řízené větrání**, **skladování = uzavřeno + silikagel**,
   topení vypnuté nebo udržovací (~35 °C).
 
-### Režimy (💡 návrh pro firmware)
+### Režimy (✅ jak je to v ostrém firmwaru 2026-12-18)
 | Režim | Topení | Ventilátor | Větrání | Konec |
 |---|---|---|---|---|
-| Sušení | PID na cílovou teplotu profilu | běží | když AH uvnitř > venku | váha i vlhkost se zploští (trend ~0) |
-| Skladování | vypnuto / ~35 °C | občas | ne | – (silikagel) |
-| Tisk z boxu | PLA 40–45 °C, jinak dle profilu | běží | dle potřeby | ruční |
+| Sušení – na čas | PI na cílovou teplotu (okno 10 s, max 85 %) | běží | když AH uvnitř > venku + 3 g/m³ | nastavená doba (0 = bez limitu) |
+| Sušení – do sucha | totéž | běží | navíc provětrání před každým měřením | nárůst AH v komoře < 1 g/m³/h 3× po sobě, min. 2 h (ne „vlhkost se zploští“ – viz výše) |
+| Skladování | udržovací 30–45 °C, nebo vypnuto | při ohřevu | ne | – (silikagel) |
+| Tisk z boxu | 💡 zatím není | | | |
 
 Profily: PLA 45–50 °C (při tisku 40–45), PETG 60–65, TPU ~45–55, ABS/PA 70–80+.
 
 ### Bezpečnost
 - ✅ R15 pull-down na gate (topení vypnuté při resetu). Rezistor HS50 **není samoomezující** (dřív strop Curie teplota PTC)
-  → při zkratu Q1 nebo zamrzlém firmwaru topí naplno. Vrstvy ochrany: firmware (NTC na chladiči, vypnout nad ~110 °C
-  a při chybě čidla, watchdog, strop teploty komory podle materiálu boxu) + **TCO SF129R0 na J13 povinná**, na chladiči
+  → při zkratu Q1 nebo zamrzlém firmwaru topí naplno. Vrstvy ochrany: firmware (NTC na chladiči: od 85 °C ubírá, nad
+  100 °C vypne; vypne i při chybě čidla; watchdog 8 s; strop teploty komory podle materiálu boxu) + **TCO SF129R0 na J13 povinná**, na chladiči
   hned u rezistoru s teplovodivou pastou (hardwarová pojistka nezávislá na SW).
-- ✅ NTC 100k (jako v 3D tiskárnách) přímo u topení na ADC GPIO26 + 4,7 k pull-up: vypnout topení při
-  přehřátí tělesa nebo když SHT40 přestane odpovídat. 💡 Watchdog ve firmwaru. ✅ Tepelná pojistka v obvodu topení (svorkovnice J13, TCO na tělese topení;
+- ✅ NTC 100k (jako v 3D tiskárnách) na chladiči u topení, na prototypu GP28 (J12) + 22k pull-up: vypnout topení při
+  přehřátí tělesa nebo když SHT40 přestane odpovídat. ✅ Watchdog ve firmwaru (8 s). ✅ Tepelná pojistka v obvodu topení (svorkovnice J13, TCO na tělese topení;
   vybavovací teplota musí být s rezervou nad provozní teplotou tělesa, protože holding temperature bývá jen ~75–85 °C u 98°C typů).
 - ✅ Broker s heslem a ACL místo veřejného (2026-12-18), spojení boxu šifrované TLS.
 
@@ -246,7 +249,7 @@ DRC: 0 chyb clearance, 7 nespojených (J12: GP10, 11, 16, 18, 19, 20, 27), TP3 (
 každá v jednom kuse, cesty bez ostrých úhlů (jen 45°), schéma zapojené správně, footprinty sedí na MPN.
 Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
 - J12: 7 nedotažených GPIO zůstává záměrně (DRC je bude hlásit). NTC (J10, R25, C26, TP19) na prototypu není –
-  topení hlídá jen Curie PTC + TCO na J13 (musí být osazená). TP3 se nepoužije (zatím jen varování parity v DRC).
+  topení hlídá jen Curie PTC + TCO na J13 (musí být osazená). (Překonáno: topení je HS50, NTC na GP28 / J12, viz níže.) TP3 se nepoužije (zatím jen varování parity v DRC).
 - J6 (3V3, GND, SCL, SDA) vs J11 (3V3, GND, SDA, SCL) – opačné pořadí záměrně kvůli routingu, popisky sedí.
 - J4 přečnívá spodní hranu o ~5 mm záměrně; kolík 2,0 mm = koncovka 5,5/2,1 (pro 5,5/2,5 je PJ-102BH, stejný footprint).
 - U JLCPCB se objednává jen deska (bez osazení) → LCSC čísla ani fiduciály netřeba.
@@ -330,7 +333,7 @@ Rozhodnuto 2026-10-26 (deska = prototyp, počítá se s další verzí):
 
 ## Otevřené body z revize schématu (2026-10-19)
 
-- Tepelná pojistka (TCO na J13) zatím nevybraná – nejdřív na prototypu změřit teplotu tělesa topení.
+- ✅ Tepelná pojistka (TCO na J13): vybraná SCHOTT SF129R0 (133 °C) na chladiči, topení s ní oživeno 2026-12-02.
 - ERC zatím neřešit (53 porušení: hlavně neshoda symbolů s knihovnou, chybějící knihovna vlastních symbolů,
   PWR_FLAG, nezapojené GPIO6/7, R4/R5 a footprint J1). USB (J1…) zůstává v návrhu.
 - USB se nebude používat (DNP) → jeho chyby (prohozené D+/D-, R4/R5) se neřeší.
@@ -348,7 +351,7 @@ Hotovo 2026-10-19 (3. kolo): tepelná pojistka J13 v obvodu topení (`HEAT_V`), 
 TP1–TP5), viditelné hodnoty +3V3/+1V1 u napájecích šipek. ERC 65 → 54, žádné nové chyby.
 Hotovo 2026-10-19 (4. kolo): vybrané součástky Q1–Q4, L2, F1 s footprinty a poli Manufacturer/MPN, nová knihovna
 `susicka.pretty` (PowerPAK GSD), odstraněn duplicitní pull-down R12 na BT_ON (zůstává R11 na WL_ON). ERC 54 → 53.
-Firmware musí doplnit: ventilátor na GPIO13 (PWM), topení na GPIO14, I2C1 na GPIO2/3, HX711 na GPIO4/5,
+✅ Hotovo v ostrém firmwaru 2026-12-18 (NTC nakonec na GP28 / ADC2, ne GPIO26). Původní zadání – firmware musí doplnit: ventilátor na GPIO13 (PWM), topení na GPIO14, I2C1 na GPIO2/3, HX711 na GPIO4/5,
 PWM odtahového ventilátoru na GPIO12, I2C0 na GPIO8/9 (druhý SHT40), ADC0 (GPIO26) s převodem NTC na °C
 (Steinhart–Hart / B rovnice, B = 3950, R25 = 22 k – změněno z 4,7 k kvůli citlivosti v rozsahu 25–90 °C) a vypnutí topení při přehřátí nebo chybě čidla (NTC rozpojené/zkrat).
 - `config.h` s Wi-Fi heslem odebrán z gitu v PCB (`203bbed`) i WEB (`d374922`), ale heslo zůstává
