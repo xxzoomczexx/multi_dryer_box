@@ -19,6 +19,15 @@ Ovladače v `hw.c` jsou převzaté z testovacího firmwaru `test_desky/`, se kte
 | Odtahový ventilátor (J9) | GP12 PWM 25 kHz | větrání 20 s, když AH uvnitř > venku + 3 g/m³ (pauza 3 min) |
 | Tlačítko SW1 | GP15 | spustit / zastavit sušení |
 
+**Režimy sušení:** *na čas* (nastavená doba, 0 = bez omezení) nebo *do sucha*. Do sucha box opakuje
+cyklus: provětrat 20 s → 1 min promíchat → 10 min měřit, jak rychle v zavřené komoře roste absolutní vlhkost
+(lineární regrese ze vzorků SHT40 po 2 s). Hned po provětrání je v komoře málo vody, takže netěsnostmi skoro nic
+neuniká a nárůst odpovídá tomu, kolik vody filament ještě pouští. Samotné ustálení vlhkosti nestačí – ustálí se
+i u mokrého filamentu, když přítok vody = únik. Konec: 3 měření po sobě pod 1 g/m³ za hodinu a aspoň 2 h sušení
+(jádro cívky schne pomaleji než povrch); `duration_min` je pak jen pojistka (0 = 24 h). Měří se jen čidlem v komoře,
+takže nevadí výrobní odchylka mezi dvěma SHT40. Měření začíná 20 min po dosažení cílové teploty. Limity jsou v `main.c`
+(`AUTO_*`) a ještě nejsou ověřené na skutečném filamentu.
+
 **Bezpečnost:** po startu je vše vypnuté; sušení nejde spustit bez platného SHT40 v komoře a NTC;
 chladič nad 85 °C = střída se snižuje, nad 100 °C = topení vypnuto (TCO 133 °C na J13 je hardwarová pojistka);
 komora nad strop + 10 °C, porucha čidla nebo topení, které nehřeje (5 min naplno bez nárůstu teploty), = chyba,
@@ -56,7 +65,7 @@ topení vypnuto, potvrzuje se příkazem `stop`; watchdog 8 s. Parametry regulac
  "type": "PETG", "target_temp": 65.0, "duration_min": 240, "remaining_min": 212, "store_temp": 0.0, "max_temp": 65.0,
  "heater_on": true, "heater_duty": 62, "fan": 100, "vent": 0, "tared": true,
  "temp": 58.3, "hum": 12.1, "ah": 15.2, "temp_out": 23.0, "hum_out": 45.0, "ah_out": 9.3,
- "heater_temp": 78.4, "weight": 1012.6}
+ "heater_temp": 78.4, "weight": 1012.6, "dry_mode": "auto", "dry_checks": 1, "dry_checks_need": 3, "dry_rate": 0.62}
 ```
 `status`: `idle` / `drying` / `storing` / `error` (`error` = kód chyby: `sht_chamber`, `ntc`, `overheat`,
 `no_heat`, `no_airflow`); `remaining_min` = −1, když neběží časovač; neplatné čidlo = `null`.
@@ -66,6 +75,7 @@ topení vypnuto, potvrzuje se příkazem `stop`; watchdog 8 s. Parametry regulac
 {"cmd": "start"}            {"cmd": "stop"}            {"cmd": "toggle"}
 {"cmd": "set_material", "type": "PETG"}
 {"cmd": "config", "name": "Box 1", "type": "PETG", "target_temp": 60, "duration_min": 240, "store_temp": 0}
+{"cmd": "config", "dry_mode": "auto", "duration_min": 480}     (do sucha, pojistka 8 h; "time" = na čas)
 {"cmd": "tare"}             {"cmd": "calibrate", "grams": 167}
 ```
 - `stop` zároveň potvrdí (zruší) chybu.

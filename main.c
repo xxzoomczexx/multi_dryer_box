@@ -117,6 +117,18 @@
 #define VENT_PAUSE_MS           180000UL    /**< pauza mezi větráními */
 #define VENT_PCT                100
 
+/* Sušení "do sucha": po provětrání se měří, jak rychle roste absolutní vlhkost v komoře
+ * (= kolik vody filament ještě uvolňuje). Jen čidlo v komoře -> nevadí odchylka mezi čidly. */
+#define AUTO_SETTLE_MS          (20UL * 60UL * 1000UL)  /**< po dosažení cíle nechat teplotu ustálit */
+#define AUTO_AFTER_VENT_MS      60000UL     /**< po provětrání počkat na promíchání vzduchu */
+#define AUTO_WINDOW_MS          (10UL * 60UL * 1000UL)  /**< délka jednoho měření */
+#define AUTO_WINDOW_MIN_MS      (3UL * 60UL * 1000UL)   /**< kratší měření se nepočítá */
+#define AUTO_EARLY_RISE_AH      3.0f        /**< AH vzrostla o tolik -> mokré, ukončit měření a větrat */
+#define AUTO_DRY_RATE           1.0f        /**< g/m³ za hodinu: pod tím filament už (skoro) nic nepouští */
+#define AUTO_DRY_CHECKS         3           /**< tolik měření po sobě pod limitem = suchý */
+#define AUTO_MIN_MIN            120U        /**< nejkratší sušení (jádro cívky schne pomaleji než povrch) */
+#define AUTO_MAX_DEFAULT_MIN    (24U * 60U) /**< pojistka, když není zadaná max. doba */
+
 /* Opětovné připojování (Wi-Fi / MQTT) */
 #define MQTT_RETRY_MIN_MS       2000UL
 #define MQTT_RETRY_MAX_MS       30000UL
@@ -174,6 +186,7 @@ typedef struct {
     float           target_temp;            /**< Cílová teplota sušení (°C) */
     uint32_t        duration_min;           /**< Délka sušení v minutách, 0 = bez omezení */
     float           store_temp;             /**< Teplota skladování po dosušení, 0 = vypnout */
+    uint32_t        dry_mode;               /**< DRY_MODE_TIME / DRY_MODE_AUTO */
     float           hx_offset;              /**< Tára váhy (surová hodnota HX711 bez zátěže) */
     float           hx_scale;               /**< Měřítko váhy (bodů na gram) */
     uint32_t        hx_tared;               /**< 1 = tára je nastavená */
@@ -181,7 +194,9 @@ typedef struct {
 } drybox_config_t;
 
 #define CONFIG_MAGIC            0x44425843u /* "DBXC" */
-#define CONFIG_VERSION          2u
+#define CONFIG_VERSION          3u
+#define DRY_MODE_TIME           0u          /**< sušit nastavenou dobu */
+#define DRY_MODE_AUTO           1u          /**< sušit do sucha, duration_min = max. doba (pojistka) */
 /* Nastavení je v posledním sektoru flash (4 MB podle pico2_w, deska má 16 MB) */
 #define CONFIG_FLASH_OFFSET     (PICO_FLASH_SIZE_BYTES - FLASH_SECTOR_SIZE)
 
@@ -248,6 +263,14 @@ static float g_duty = 0.0f;                 /**< střída v aktuálním okně 0.
 static uint64_t g_window_start_us = 0;
 static bool g_window_valid = false;
 static uint8_t g_fan_pct = 0, g_vent_pct = 0;
+static uint64_t g_vent_end_us = 0;          /**< konec posledního (nebo běžícího) větrání */
+static uint64_t g_reached_us = 0;           /**< kdy bylo poprvé dosaženo cíle (0 = ještě ne) */
+
+/* Sušení do sucha */
+static bool g_auto_window = false;          /**< právě běží měření (větrání podle AH počká) */
+static bool g_purge_due = false;            /**< měření čeká na provětrání */
+static float g_dry_rate = NAN;              /**< poslední změřený nárůst AH (g/m³ za hodinu) */
+static int g_dry_checks = 0;                /**< kolik měření po sobě bylo pod AUTO_DRY_RATE */
 
 /* Váha: klouzavý průměr a čekající tára / kalibrace */
 static int32_t g_hx_buf[HX_WINDOW];
@@ -420,6 +443,7 @@ static void config_sanitize(void) {
     if (!isfinite(g_config.target_temp)) g_config.target_temp = MIN_TARGET_TEMP_C;
     g_config.target_temp = clampf(g_config.target_temp, MIN_TARGET_TEMP_C, MAX_CHAMBER_TEMP_C);
     if (g_config.duration_min > MAX_DURATION_MIN) g_config.duration_min = MAX_DURATION_MIN;
+    if (g_config.dry_mode != DRY_MODE_AUTO) g_config.dry_mode = DRY_MODE_TIME;
     if (!isfinite(g_config.store_temp) || g_config.store_temp < MIN_STORE_TEMP_C) {
         g_config.store_temp = 0.0f;
     } else {
@@ -440,8 +464,9 @@ static void config_load(void) {
         config_set_defaults();
         printf("[CONFIG] Ve flash není platné nastavení, použity výchozí hodnoty.\n");
     }
-    printf("[CONFIG] '%s': %s, %.0f °C, %lu min, skladování %.0f °C, váha %s (%.1f bodů/g)\n",
+    printf("[CONFIG] '%s': %s, %.0f °C, %s %lu min, skladování %.0f °C, váha %s (%.1f bodů/g)\n",
            g_config.name, g_config.material, g_config.target_temp,
+           g_config.dry_mode == DRY_MODE_AUTO ? "do sucha, max." : "na čas",
            (unsigned long)g_config.duration_min, g_config.store_temp,
            g_config.hx_tared ? "tárovaná" : "BEZ TÁRY", g_config.hx_scale);
 }
@@ -626,10 +651,14 @@ static void drying_start(void) {
     g_state = DRY_STATE_HEATING;
     g_error = ERR_NONE;
     g_drying_started_us = time_us_64();
+    g_reached_us = 0;
+    g_dry_rate = NAN;
+    g_dry_checks = 0;
     g_pi_integral = 0.0f;
     g_window_valid = false;
     g_publish_now = true;
     printf("[STAV] Sušení SPUŠTĚNO: %s, %.0f °C, %s\n", g_config.material, g_config.target_temp,
+           g_config.dry_mode == DRY_MODE_AUTO ? "do sucha (podle vlhkosti)" :
            g_config.duration_min ? "s časovačem" : "bez časového omezení");
 }
 
@@ -652,32 +681,110 @@ static void drying_toggle(void) {
     }
 }
 
-/** Zbývající minuty sušení, -1 = neběží nebo bez omezení. */
-static int32_t drying_remaining_min(void) {
-    if (!state_is_drying(g_state) || g_config.duration_min == 0) return -1;
-    uint64_t elapsed_min = (time_us_64() - g_drying_started_us) / 60000000ULL;
-    if (elapsed_min >= g_config.duration_min) return 0;
-    return (int32_t)(g_config.duration_min - elapsed_min);
+/** Časový limit sušení v minutách (0 = bez omezení). U "do sucha" je to pojistka. */
+static uint32_t drying_limit_min(void) {
+    if (g_config.dry_mode == DRY_MODE_AUTO) {
+        return g_config.duration_min ? g_config.duration_min : AUTO_MAX_DEFAULT_MIN;
+    }
+    return g_config.duration_min;
 }
 
-/** Konec sušení po uplynutí nastavené doby -> skladování nebo vypnutí. */
-static void drying_check_timer(void) {
-    if (!state_is_drying(g_state) || g_config.duration_min == 0) return;
-    if ((time_us_64() - g_drying_started_us) < MS((uint64_t)g_config.duration_min * 60000ULL)) return;
+/** Zbývající minuty sušení (u "do sucha" do pojistky), -1 = neběží nebo bez omezení. */
+static int32_t drying_remaining_min(void) {
+    uint32_t limit = drying_limit_min();
+    if (!state_is_drying(g_state) || limit == 0) return -1;
+    uint64_t elapsed_min = (time_us_64() - g_drying_started_us) / 60000000ULL;
+    if (elapsed_min >= limit) return 0;
+    return (int32_t)(limit - elapsed_min);
+}
 
+/** Konec sušení -> skladování nebo vypnutí. */
+static void drying_finish(const char *why) {
     if (g_config.store_temp > 0.0f) {
         g_state = DRY_STATE_STORING;
         g_pi_integral = 0.0f;
-        printf("[STAV] Sušení dokončeno, skladování na %.0f °C.\n", g_config.store_temp);
+        printf("[STAV] Sušení dokončeno (%s), skladování na %.0f °C.\n", why, g_config.store_temp);
     } else {
         g_heat_stopped_us = time_us_64();
         heater_off();
         g_state = DRY_STATE_STANDBY;
         g_duty = 0.0f;
-        printf("[STAV] Sušení dokončeno, ohřev vypnut.\n");
+        printf("[STAV] Sušení dokončeno (%s), ohřev vypnut.\n", why);
     }
     g_window_valid = false;
     g_publish_now = true;
+}
+
+/** Konec sušení po uplynutí nastavené doby (u "do sucha" po uplynutí pojistky). */
+static void drying_check_timer(void) {
+    uint32_t limit = drying_limit_min();
+    if (!state_is_drying(g_state) || limit == 0) return;
+    if ((time_us_64() - g_drying_started_us) < MS((uint64_t)limit * 60000ULL)) return;
+    drying_finish(g_config.dry_mode == DRY_MODE_AUTO ? "uplynula max. doba, suchý stav nepotvrzen" : "uplynul čas");
+}
+
+/**
+ * @brief Sušení do sucha. Cyklus: provětrat -> 1 min promíchat -> 10 min měřit, jak rychle
+ *        v zavřené komoře roste absolutní vlhkost (lineární regrese ze vzorků po 2 s).
+ *        Hned po provětrání je v komoře málo vody, takže netěsnostmi skoro nic neuniká
+ *        a nárůst odpovídá tomu, kolik vody filament ještě pouští. Ustálená vlhkost
+ *        sama o sobě nestačí - ustálí se i u mokrého filamentu (přítok = únik).
+ *        AUTO_DRY_CHECKS měření po sobě pod AUTO_DRY_RATE (a aspoň AUTO_MIN_MIN) = suchý.
+ */
+static void auto_dry_task(void) {
+    static bool active = false;
+    static uint64_t win_start = 0, last_sample = 0, last_close = 0;
+    static float ah0 = 0.0f;
+    static double n, st, sa, stt, sta;
+    uint64_t now = time_us_64();
+
+    if (!state_is_drying(g_state) || g_config.dry_mode != DRY_MODE_AUTO ||
+        g_reached_us == 0 || (now - g_reached_us) < MS(AUTO_SETTLE_MS) || isnan(g_sens.ah)) {
+        active = false;
+        g_auto_window = false;
+        g_purge_due = false;
+        if (!state_is_drying(g_state)) last_close = 0;
+        return;
+    }
+    if (last_close == 0) last_close = now;      // první měření až po čerstvém provětrání
+
+    if (!active) {
+        if (g_vent_pct > 0) return;
+        if (g_vent_end_us <= last_close) { g_purge_due = true; return; }
+        if (now < g_vent_end_us + MS(AUTO_AFTER_VENT_MS)) return;
+        active = true;
+        g_auto_window = true;
+        win_start = now;
+        last_sample = 0;
+        ah0 = g_sens.ah;
+        n = st = sa = stt = sta = 0.0;
+        return;
+    }
+
+    if (now - last_sample >= MS(SHT_PERIOD_MS)) {
+        last_sample = now;
+        double t = (double)(now - win_start) / 3.6e9;   // hodiny
+        n += 1.0; st += t; sa += g_sens.ah; stt += t * t; sta += t * g_sens.ah;
+    }
+    bool wet = g_sens.ah > ah0 + AUTO_EARLY_RISE_AH;
+    if (!wet && (now - win_start) < MS(AUTO_WINDOW_MS)) return;
+
+    active = false;
+    g_auto_window = false;
+    last_close = now;
+    double den = n * stt - st * st;
+    if (n < 5.0 || den <= 0.0) return;
+    g_dry_rate = (float)((n * sta - st * sa) / den);
+    if (!wet && (now - win_start) < MS(AUTO_WINDOW_MIN_MS)) return;
+
+    if (!wet && g_dry_rate < AUTO_DRY_RATE) g_dry_checks++; else g_dry_checks = 0;
+    g_publish_now = true;
+    printf("[DO SUCHA] Vlhkost v komoře roste o %.2f g/m³ za hodinu (limit %.1f) -> %d/%d měření pod limitem\n",
+           g_dry_rate, AUTO_DRY_RATE, g_dry_checks, AUTO_DRY_CHECKS);
+
+    if (g_dry_checks >= AUTO_DRY_CHECKS && (now - g_drying_started_us) >= MS((uint64_t)AUTO_MIN_MIN * 60000ULL)) {
+        drying_finish("filament je suchý");
+    }
 }
 
 /** Hlídání účinnosti topení (jako thermal runaway u 3D tiskáren). */
@@ -758,6 +865,7 @@ static void heater_task(void) {
             if (fabsf(err) <= REACHED_BAND_C) {
                 if (g_state != DRY_STATE_TARGET_REACHED) printf("[REGULACE] Cílová teplota %.0f °C dosažena.\n", target);
                 g_state = DRY_STATE_TARGET_REACHED;
+                if (g_reached_us == 0) g_reached_us = now;
             } else if (err > REACHED_LOST_C) {
                 g_state = DRY_STATE_HEATING;
             }
@@ -791,18 +899,30 @@ static void fans_task(void) {
         fan = FAN_ACTIVE_PCT;   // teplota chladiče neznámá -> radši chladit
     }
 
-    // Odtah: jen při sušení (skladování = zavřeno), když je uvnitř víc vody než venku
+    // Odtah: jen při sušení (skladování = zavřeno), když je uvnitř víc vody než venku,
+    // nebo když sušení do sucha chce provětrat před měřením (během měření se nevětrá)
     uint8_t vent = 0;
     if (state_is_drying(g_state)) {
         if (now < vent_until) {
             vent = VENT_PCT;
-        } else if (now >= vent_next_allowed && !isnan(g_sens.ah) && !isnan(g_sens.ah_out) &&
-                   g_sens.ah > g_sens.ah_out + VENT_AH_DIFF) {
-            vent_until = now + MS(VENT_ON_MS);
-            vent_next_allowed = vent_until + MS(VENT_PAUSE_MS);
-            vent = VENT_PCT;
-            printf("[VĚTRÁNÍ] AH uvnitř %.1f g/m³ > venku %.1f g/m³ -> větrám %lu s\n",
-                   g_sens.ah, g_sens.ah_out, (unsigned long)(VENT_ON_MS / 1000));
+        } else if (now >= vent_next_allowed) {
+            bool purge = g_purge_due;
+            bool humid = !g_auto_window && !isnan(g_sens.ah) && !isnan(g_sens.ah_out) &&
+                         g_sens.ah > g_sens.ah_out + VENT_AH_DIFF;
+            if (purge || humid) {
+                vent_until = now + MS(VENT_ON_MS);
+                vent_next_allowed = vent_until + MS(VENT_PAUSE_MS);
+                g_vent_end_us = vent_until;
+                g_purge_due = false;
+                vent = VENT_PCT;
+                if (purge) {
+                    printf("[VĚTRÁNÍ] Provětrání před měřením vlhkosti (do sucha), %lu s\n",
+                           (unsigned long)(VENT_ON_MS / 1000));
+                } else {
+                    printf("[VĚTRÁNÍ] AH uvnitř %.1f g/m³ > venku %.1f g/m³ -> větrám %lu s\n",
+                           g_sens.ah, g_sens.ah_out, (unsigned long)(VENT_ON_MS / 1000));
+                }
+            }
         }
     } else {
         vent_until = 0;
@@ -875,11 +995,13 @@ static bool telemetry_json(char *buf, size_t len) {
     int n = snprintf(buf, len,
         "{\"id\": \"%s\", \"name\": \"%s\", \"status\": \"%s\", \"dry_state\": %d, "
         "\"error\": %s%s%s, \"error_msg\": \"%s\", \"type\": \"%s\", \"target_temp\": %.1f, "
+        "\"dry_mode\": \"%s\", \"dry_checks\": %d, \"dry_checks_need\": %d, "
         "\"duration_min\": %lu, \"remaining_min\": %ld, \"store_temp\": %.1f, \"max_temp\": %.1f, "
         "\"heater_on\": %s, \"heater_duty\": %d, \"fan\": %u, \"vent\": %u, \"tared\": %s",
         g_box_id, g_config.name, state_to_status(g_state), (int)g_state,
         g_error ? "\"" : "", g_error ? k_error_code[g_error] : "null", g_error ? "\"" : "",
         k_error_msg[g_error], g_config.material, g_config.target_temp,
+        g_config.dry_mode == DRY_MODE_AUTO ? "auto" : "time", g_dry_checks, AUTO_DRY_CHECKS,
         (unsigned long)g_config.duration_min, (long)drying_remaining_min(), g_config.store_temp,
         MAX_CHAMBER_TEMP_C, hw_heater_get() ? "true" : "false", (int)lroundf(g_duty * 100.0f),
         (unsigned)g_fan_pct, (unsigned)g_vent_pct, g_config.hx_tared ? "true" : "false");
@@ -893,6 +1015,7 @@ static bool telemetry_json(char *buf, size_t len) {
     json_num(buf, len, &pos, "ah_out", g_sens.ah_out, 1);
     json_num(buf, len, &pos, "heater_temp", g_sens.ntc, 1);
     json_num(buf, len, &pos, "weight", g_sens.weight, 1);
+    json_num(buf, len, &pos, "dry_rate", g_dry_rate, 2);
     if (pos + 2 > len) return false;
     buf[pos++] = '}';
     buf[pos] = '\0';
@@ -933,7 +1056,9 @@ static void telemetry_publish(const char *json_payload) {
  *   {"cmd":"start"} / {"cmd":"stop"} / {"cmd":"toggle"}     (stop zároveň ruší chybu)
  *   {"cmd":"set_material","type":"PETG"}      - materiál + doporučená teplota a doba
  *   {"cmd":"config","name":"Box 1","type":"PETG","target_temp":60,
- *    "duration_min":240,"store_temp":0}       - libovolná podmnožina polí
+ *    "duration_min":240,"store_temp":0,
+ *    "dry_mode":"auto"}                       - libovolná podmnožina polí; dry_mode "time" /
+ *                                               "auto" (do sucha, duration_min = max. doba)
  *   {"cmd":"tare"}                            - tára váhy (prázdná kolébka)
  *   {"cmd":"calibrate","grams":167}           - kalibrace závažím (po táře)
  */
@@ -977,10 +1102,14 @@ static void handle_command(const char *topic, const char *payload) {
             g_config.duration_min = (num <= 0.0f) ? 0 : (uint32_t)lroundf(fminf(num, (float)MAX_DURATION_MIN));
         }
         if (json_get_number(payload, "store_temp", &num)) g_config.store_temp = num;
+        if (json_get_string(payload, "dry_mode", text, sizeof(text))) {
+            g_config.dry_mode = (strcmp(text, "auto") == 0) ? DRY_MODE_AUTO : DRY_MODE_TIME;
+        }
         config_sanitize();
         config_mark_changed();
-        printf("[CONFIG] Nové nastavení '%s': %s, %.0f °C, %lu min, skladování %.0f °C\n",
+        printf("[CONFIG] Nové nastavení '%s': %s, %.0f °C, %s %lu min, skladování %.0f °C\n",
                g_config.name, g_config.material, g_config.target_temp,
+               g_config.dry_mode == DRY_MODE_AUTO ? "do sucha, max." : "na čas",
                (unsigned long)g_config.duration_min, g_config.store_temp);
     } else if (strcmp(cmd, "tare") == 0) {
         if (!g_sens.hx_ok) { printf("[VÁHA] Tára nejde: HX711 neodpovídá\n"); return; }
@@ -1370,6 +1499,7 @@ int main(void) {
         sensors_task();
         heater_task();
         drying_check_timer();
+        auto_dry_task();
         fans_task();
 
         // 2. Tlačítko nebo příkaz z konzole
