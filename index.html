@@ -73,8 +73,8 @@
     </header>
 
     <!-- Modální okno pro nastavení -->
-    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex justify-center items-center p-4 transition-opacity">
-        <div class="bg-cardBg p-6 sm:p-8 rounded-2xl w-full max-w-md shadow-2xl border border-slate-700 transform transition-all">
+    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex overflow-y-auto overscroll-contain p-3 sm:p-4 transition-opacity">
+        <div class="m-auto bg-cardBg p-5 sm:p-8 rounded-2xl w-full max-w-md shadow-2xl border border-slate-700 transform transition-all">
             <div class="flex justify-between items-center mb-6">
                 <h2 class="text-xl font-bold text-white">MQTT Konfigurace</h2>
                 <button onclick="toggleSettings()" class="text-slate-400 hover:text-white transition-colors">
@@ -96,7 +96,7 @@
                     <label class="block text-sm font-medium text-slate-300 mb-1.5">Topic pro příkazy (Commands)</label>
                     <input type="text" id="mqttCmdTopic" placeholder="drybox/commands" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
                 </div>
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-300 mb-1.5">Username (volitelné)</label>
                         <input type="text" id="mqttUser" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
@@ -117,8 +117,8 @@
     </div>
 
     <!-- Modální okno: nastavení sušení konkrétního boxu -->
-    <div id="boxConfigModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex justify-center items-center p-4">
-        <div class="bg-cardBg p-6 sm:p-8 rounded-2xl w-full max-w-md shadow-2xl border border-slate-700">
+    <div id="boxConfigModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex overflow-y-auto overscroll-contain p-3 sm:p-4">
+        <div class="m-auto bg-cardBg p-5 sm:p-8 rounded-2xl w-full max-w-md shadow-2xl border border-slate-700">
             <div class="flex justify-between items-start mb-6">
                 <div>
                     <h2 class="text-xl font-bold text-white">Nastavení sušení</h2>
@@ -173,7 +173,7 @@
                         <label class="text-sm font-medium text-slate-300">Váha</label>
                         <span id="cfgScaleState" class="text-xs text-slate-500"></span>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button onclick="sendTare()" class="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-semibold py-2.5 rounded-xl transition-colors">Tárovat (prázdná)</button>
                         <div class="flex gap-2">
                             <input type="number" id="cfgCalGrams" min="10" max="5000" placeholder="g závaží" class="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500">
@@ -205,9 +205,9 @@
             </div>
 
             <!-- Hlavička karty s ID, statusem a typem materiálu -->
-            <div class="flex justify-between items-start relative z-30">
+            <div class="flex justify-between items-start gap-3 relative z-30">
                 <div class="min-w-0">
-                    <h3 class="box-name text-xl font-bold text-white truncate">Box</h3>
+                    <h3 class="box-name text-lg sm:text-xl font-bold text-white leading-tight break-words line-clamp-2">Box</h3>
                     <div class="mt-1"><span class="box-id font-mono text-[11px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded-md border border-blue-500/20">?</span></div>
                     <div class="text-sm font-medium text-slate-400 flex items-center gap-2 mt-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-slate-500 box-status-dot"></span>
@@ -255,56 +255,56 @@
             <!-- Hlavní sekce metrik (Váha velkým, Teplota a Vlhkost vedle) -->
             <div class="grid grid-cols-2 gap-4 relative z-10">
                 <!-- Váha -->
-                <div class="bg-slate-900 p-4 rounded-xl border border-slate-700/50 shadow-inner flex flex-col justify-center">
+                <div class="min-w-0 bg-slate-900 p-3 sm:p-4 rounded-xl border border-slate-700/50 shadow-inner flex flex-col justify-center">
                     <div class="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Váha</div>
-                    <div class="text-3xl font-black text-white flex items-baseline gap-1">
+                    <div class="text-2xl sm:text-3xl font-black text-white flex items-baseline gap-1 whitespace-nowrap">
                         <span class="box-weight tracking-tight">0.0</span> <span class="text-sm text-slate-500 font-bold">g</span>
                     </div>
                 </div>
                 
                 <!-- Teplota a Vlhkost -->
-                <div class="bg-slate-900 p-4 rounded-xl border border-slate-700/50 shadow-inner flex flex-col justify-between gap-3">
-                    <div class="flex justify-between items-end">
-                        <div class="text-xs text-slate-500 uppercase font-bold tracking-wider">Teplota</div>
-                        <div class="text-xl font-bold text-orange-400 drop-shadow-sm"><span class="box-temp">0.0</span><span class="text-sm text-orange-500/70">°C</span></div>
+                <div class="min-w-0 bg-slate-900 p-3 sm:p-4 rounded-xl border border-slate-700/50 shadow-inner flex flex-col justify-between gap-3">
+                    <div class="flex justify-between items-end gap-2">
+                        <div class="text-[10px] sm:text-xs text-slate-500 uppercase font-bold tracking-wider">Teplota</div>
+                        <div class="text-lg sm:text-xl font-bold text-orange-400 drop-shadow-sm whitespace-nowrap"><span class="box-temp">0.0</span><span class="text-sm text-orange-500/70">°C</span></div>
                     </div>
                     <div class="w-full h-px bg-slate-800"></div>
-                    <div class="flex justify-between items-end">
-                        <div class="text-xs text-slate-500 uppercase font-bold tracking-wider">Vlhkost</div>
-                        <div class="text-xl font-bold text-cyan-400 drop-shadow-sm"><span class="box-hum">0.0</span><span class="text-sm text-cyan-500/70">%</span></div>
+                    <div class="flex justify-between items-end gap-2">
+                        <div class="text-[10px] sm:text-xs text-slate-500 uppercase font-bold tracking-wider">Vlhkost</div>
+                        <div class="text-lg sm:text-xl font-bold text-cyan-400 drop-shadow-sm whitespace-nowrap"><span class="box-hum">0.0</span><span class="text-sm text-cyan-500/70">%</span></div>
                     </div>
                 </div>
             </div>
 
             <!-- Profil sušení: cíl, časovač, skladování -->
-            <div class="grid grid-cols-3 gap-2 relative z-10 text-center">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 relative z-10 text-center">
                 <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
                     <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Cíl</div>
-                    <div class="text-sm font-bold text-orange-300"><span class="box-target">--</span> °C</div>
+                    <div class="text-xs sm:text-sm font-bold text-orange-300"><span class="box-target">--</span> °C</div>
                 </div>
                 <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
                     <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider box-timer-label">Délka</div>
-                    <div class="text-sm font-bold text-slate-200 box-timer">--</div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-timer">--</div>
                 </div>
                 <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
                     <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Potom</div>
-                    <div class="text-sm font-bold text-slate-200 box-after">--</div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-after">--</div>
                 </div>
             </div>
 
             <!-- Topení, ventilace, okolí -->
-            <div class="grid grid-cols-3 gap-2 relative z-10 text-center">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 relative z-10 text-center">
                 <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
                     <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Topení</div>
-                    <div class="text-sm font-bold text-slate-200 box-heater">--</div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-heater">--</div>
                 </div>
                 <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
                     <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Ventilace</div>
-                    <div class="text-sm font-bold text-slate-200 box-fans">--</div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-fans">--</div>
                 </div>
                 <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
                     <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Venku</div>
-                    <div class="text-sm font-bold text-slate-200 box-outside">--</div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-outside">--</div>
                 </div>
             </div>
 
@@ -689,7 +689,7 @@
             // Topení, ventilace, okolí
             ui.heater.innerText = typeof data.heater_duty === 'number'
                 ? `${fmt(data.heater_temp, 0)} °C · ${data.heater_duty} %` : '--';
-            ui.heater.className = `text-sm font-bold box-heater ${data.heater_on ? 'text-orange-400' : 'text-slate-200'}`;
+            ui.heater.className = `text-xs sm:text-sm font-bold box-heater ${data.heater_on ? 'text-orange-400' : 'text-slate-200'}`;
             ui.fans.innerText = typeof data.fan === 'number'
                 ? (data.vent ? `${data.fan} % + odtah` : (data.fan ? `${data.fan} %` : 'vyp')) : '--';
             ui.outside.innerText = typeof data.temp_out === 'number'
