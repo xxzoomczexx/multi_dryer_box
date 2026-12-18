@@ -1,324 +1,366 @@
 <!DOCTYPE html>
-<html lang="cs" class="dark">
+<html lang="cs">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Filament Drybox Dashboard</title>
-    
-    <!-- Tailwind CSS přes CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        darkBg: '#0f172a', /* slate-900 */
-                        cardBg: '#1e293b', /* slate-800 */
-                        accent: '#3b82f6'  /* blue-500 */
-                    }
-                }
-            }
-        }
-    </script>
-    
-    <!-- Knihovny pro MQTT a Grafy -->
+    <title>Sušička filamentu</title>
+
+    <!-- Písma: VT323 (pixelové nadpisy a čísla), IBM Plex Mono (text) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Knihovny pro MQTT a grafy -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
+
     <style>
-        body {
-            background-color: #0f172a;
-            color: #f8fafc;
+        /* ============================================================
+           Styl „Terminál 95“ – paleta Solarized Dark
+           Barvy na malý text: --text, --head (a --yellow/--cyan jen velké
+           nápisy a čísla). Oranžová a červená jen na tvary a obrysy.
+           Rohy 0 px, čáry 2 px, plastické hrany jako ve Windows 95.
+           ============================================================ */
+        :root {
+            --bg: #002b36;        /* pozadí */
+            --surface: #073642;   /* plochy, okna */
+            --line: #586e75;      /* čáry, neaktivní */
+            --text: #93a1a1;      /* text, popisky */
+            --head: #eee8d5;      /* nadpisy, hodnoty */
+            --white: #fdf6e3;
+            --yellow: #b58900;    /* akce, hlavní tlačítko, teplota */
+            --cyan: #2aa198;      /* data, vlhkost, titulky oken */
+            --orange: #cb4b16;    /* topení (tvary) */
+            --red: #dc322f;       /* chyba (tvary, nebezpečná tlačítka) */
+            --green: #859900;     /* připojeno */
+            --hi: #2c5866;        /* světlá hrana */
+            --lo: #001d25;        /* tmavá hrana */
+            --pixel: 'VT323', ui-monospace, monospace;
+            --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+            color-scheme: dark;
         }
-        /* Vlastní scrollbar pro lepší vzhled v tmavém režimu */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0f172a; 
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155; 
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569; 
-        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; padding: 16px; background: var(--bg); color: var(--text); font: 15px/1.5 var(--mono); }
+        @media (min-width: 640px) { body { padding: 32px; } }
+        .hidden { display: none !important; }
+        h1, h2, h3 { margin: 0; font-family: var(--pixel); font-weight: 400; color: var(--head); line-height: 1; }
+        button, input, select { font: inherit; }
+        :focus-visible { outline: 2px dashed var(--cyan); outline-offset: 2px; }
+
+        /* Plastické hrany */
+        .raised { background: var(--surface); box-shadow: inset 3px 3px 0 var(--hi), inset -3px -3px 0 var(--lo); }
+        .sunken { background: var(--bg); box-shadow: inset 2px 2px 0 var(--lo), inset -2px -2px 0 var(--hi); }
+
+        /* Tlačítka: stisk = hrany se otočí */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 0; cursor: pointer;
+               background: var(--surface); color: var(--head); font-weight: 600; box-shadow: inset 3px 3px 0 var(--hi), inset -3px -3px 0 var(--lo); }
+        .btn:active { box-shadow: inset -3px -3px 0 var(--hi), inset 3px 3px 0 var(--lo); padding-top: 2px; }
+        .btn-primary { background: var(--yellow); color: var(--bg); font-weight: 700; box-shadow: inset 3px 3px 0 #e3b94a, inset -3px -3px 0 #6e5300; }
+        .btn-primary:active { box-shadow: inset -3px -3px 0 #e3b94a, inset 3px 3px 0 #6e5300; }
+        .btn-danger { background: var(--red); color: var(--white); font-size: 19px; font-weight: 700; box-shadow: inset 3px 3px 0 #f07a77, inset -3px -3px 0 #861b19; }
+        .btn-danger:active { box-shadow: inset -3px -3px 0 #f07a77, inset 3px 3px 0 #861b19; }
+        .btn-icon { width: 44px; padding: 0; }
+        .btn-block { width: 100%; }
+        .btn svg { flex: none; }
+
+        /* Štítky stavu: tvar = význam (trojúhelník suší, čtverec stojí, kosočtverec skladuje) */
+        .tag { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 2px solid var(--line); color: var(--head);
+               font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+        .tag::before { content: ""; width: 10px; height: 10px; flex: none; background: var(--line); }
+        .tag-drying { border-color: var(--yellow); }
+        .tag-drying::before { background: var(--yellow); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+        .tag-storing { border-color: var(--cyan); }
+        .tag-storing::before { background: var(--cyan); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+        .tag-error, .tag-off { border-color: var(--red); }
+        .tag-error::before, .tag-off::before { background: var(--red); width: 12px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+        .tag-on { border-color: var(--green); }
+        .tag-on::before { background: var(--green); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+
+        /* Horní lišta */
+        .topbar { max-width: 1280px; margin: 0 auto 24px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+        .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .brand h1 { font-size: 40px; }
+        .brand small { display: block; font-size: 12px; letter-spacing: 0.12em; color: var(--cyan); text-transform: uppercase; }
+        .cursor { display: inline-block; width: 0.5em; height: 0.12em; margin-left: 4px; background: var(--yellow); animation: blink 1.1s steps(1) infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+        .topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+        /* Okna (modální) s titulkovým pruhem */
+        .modal { position: fixed; inset: 0; z-index: 50; display: flex; overflow-y: auto; overscroll-behavior: contain; padding: 12px; background: rgba(0, 20, 26, 0.86); }
+        .window { margin: auto; width: 100%; max-width: 460px; padding: 4px; }
+        .titlebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 12px; background: var(--cyan); color: var(--bg); }
+        .titlebar h2 { font-size: 30px; color: var(--bg); }
+        .titlebar .sub { font-size: 12px; font-weight: 600; }
+        .titlebar .btn { min-height: 36px; width: 36px; }
+        .window-body { padding: 20px 16px 16px; display: grid; gap: 16px; }
+        .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+        .field label, .label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+        .field input, .field select { width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 0; color: var(--head); background: var(--bg);
+                                      box-shadow: inset 2px 2px 0 var(--lo), inset -2px -2px 0 var(--hi); }
+        .field input::placeholder { color: var(--line); }
+        .hint { margin: 6px 0 0; font-size: 12px; line-height: 1.5; }
+        .divider { height: 12px; background: linear-gradient(90deg, var(--line) 2px, transparent 2px) 0 0 / 8px 2px repeat-x; }
+        .error-text { color: var(--head); border-left: 6px solid var(--red); padding: 6px 10px; background: rgba(220, 50, 47, 0.12); }
+        .scale-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media (min-width: 520px) { .scale-row { grid-template-columns: 1fr 1fr; } }
+        .cal { display: flex; gap: 8px; }
+        .cal input { min-width: 0; }
+
+        /* Mřížka karet */
+        .boxes { max-width: 1280px; margin: 0 auto; display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); }
+        .empty { max-width: 1280px; margin: 0 auto; padding: 32px 16px; text-align: center; }
+        .empty h2 { font-size: 34px; margin-bottom: 8px; }
+
+        /* Karta boxu */
+        .card { padding: 16px; display: flex; flex-direction: column; gap: 14px; position: relative; }
+        .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .card-title { min-width: 0; }
+        .card-title h3 { font-size: 34px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-id { margin: 4px 0 8px; font-size: 12px; }
+        .card-tools { display: flex; gap: 8px; flex: none; position: relative; z-index: 20; }
+        .mat-btn { font-size: 14px; padding: 0 12px; }
+        .menu { position: absolute; right: 0; top: calc(100% + 6px); width: 160px; padding: 4px; z-index: 30; }
+        .menu .label { padding: 6px 8px 4px; margin: 0; font-size: 11px; }
+        .menu button { display: block; width: 100%; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--head); text-align: left; cursor: pointer; font-size: 14px; }
+        .menu button:hover, .menu button:focus-visible { background: var(--cyan); color: var(--bg); outline: none; }
+
+        .metrics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+        .metric { padding: 10px 12px; min-width: 0; }
+        .metric .label { margin-bottom: 0; font-size: 12px; }
+        .big { font-family: var(--pixel); font-size: 48px; line-height: 1; color: var(--head); white-space: nowrap; }
+        .big small { font-size: 24px; }
+        .pair { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+        .pair + .pair { margin-top: 2px; }
+        .num { font-family: var(--pixel); font-size: 32px; line-height: 1.05; white-space: nowrap; }
+        .num-temp { color: var(--yellow); }
+        .num-hum { color: var(--cyan); }
+        @media (max-width: 380px) { .big { font-size: 40px; } .num { font-size: 27px; } .card-title h3 { font-size: 30px; } }
+
+        .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .tile { border: 2px solid var(--line); padding: 6px 8px; min-width: 0; }
+        .tile .label { margin: 0; font-size: 11px; }
+        .tile-val { color: var(--head); font-size: 13px; font-weight: 600; line-height: 1.35; }
+        .tile-val.is-hot::before { content: ""; display: inline-block; width: 8px; height: 9px; margin-right: 5px; background: var(--orange); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+
+        .card-error { border: 2px solid var(--red); background: rgba(220, 50, 47, 0.12); color: var(--head); padding: 10px 12px; font-size: 14px; }
+        .card-error strong { display: flex; align-items: center; gap: 8px; font-family: var(--pixel); font-weight: 400; font-size: 24px; }
+        .card-error strong::before { content: ""; width: 14px; height: 13px; background: var(--red); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+        .card-error p { margin: 4px 0 0; font-size: 12px; color: var(--text); }
+        .chart { height: 120px; padding: 6px; }
     </style>
 </head>
-<body class="min-h-screen font-sans antialiased p-4 sm:p-8">
+<body>
 
     <!-- Horní lišta -->
-    <header class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center mb-8 bg-cardBg p-4 sm:px-6 rounded-2xl shadow-lg border border-slate-700">
-        <div class="flex items-center gap-3 mb-4 sm:mb-0">
-            <div class="p-2 bg-blue-500/10 rounded-lg">
-                <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+    <header class="topbar raised">
+        <div class="brand">
+            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 4 L36 20 L6 36 Z" fill="#b58900"></path></svg>
+            <div>
+                <small>Drybox dashboard</small>
+                <h1>Sušička filamentu<span class="cursor" aria-hidden="true"></span></h1>
             </div>
-            <h1 class="text-2xl font-bold text-white tracking-tight">Drybox Dashboard</h1>
         </div>
-        
-        <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+        <div class="topbar-actions">
             <!-- Indikátor stavu připojení -->
-            <div id="connectionStatus" class="flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-sm font-semibold shadow-sm transition-colors">
-                <div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></div>
-                Odpojeno
-            </div>
-            
-            <!-- Tlačítko pro nastavení -->
-            <button onclick="toggleSettings()" class="p-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 transition-all border border-slate-600 shadow-sm hover:shadow group">
-                <svg class="w-5 h-5 text-slate-300 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <div id="connectionStatus" class="tag tag-off" role="status">Odpojeno</div>
+            <!-- Nastavení MQTT -->
+            <button type="button" onclick="toggleSettings()" class="btn btn-icon" aria-label="Nastavení připojení">
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M8 0h4v3h2v2h2v-2h2v4h-2v2h3v2h-3v2h2v4h-2v-2h-2v2h-2v3H8v-3H6v2H4v-2H2v-4h2v-2H1v-2h3V7H2V3h2v2h2V3h2z M7 7v6h6V7z"></path></svg>
             </button>
         </div>
     </header>
 
-    <!-- Modální okno pro nastavení -->
-    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex overflow-y-auto overscroll-contain p-3 sm:p-4 transition-opacity">
-        <div class="m-auto bg-cardBg p-5 sm:p-8 rounded-2xl w-full max-w-md shadow-2xl border border-slate-700 transform transition-all">
-            <div class="flex justify-between items-center mb-6">
-                <h2 class="text-xl font-bold text-white">MQTT Konfigurace</h2>
-                <button onclick="toggleSettings()" class="text-slate-400 hover:text-white transition-colors">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+    <!-- Okno: nastavení připojení k MQTT brokeru -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="window raised" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <div class="titlebar">
+                <h2 id="settingsTitle">Připojení MQTT</h2>
+                <button type="button" onclick="toggleSettings()" class="btn" aria-label="Zavřít">
+                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h2v2h4V2h2V0h3v3h-2v2H10v4h2v2h2v3h-3v-2H9v-2H5v2H3v2H0v-3h2V9h2V5H2V3H0z"></path></svg>
                 </button>
             </div>
-            
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Broker URL (Secure WebSocket)</label>
-                    <input type="text" id="mqttBroker" placeholder="wss://rpi4.example.ts.net:8447/mqtt" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
-                    <p class="text-xs text-slate-500 mt-1">Musí začínat na wss:// pro bezpečné spojení</p>
+            <div class="window-body">
+                <div class="field">
+                    <label for="mqttBroker">Broker (wss://)</label>
+                    <input type="text" id="mqttBroker" placeholder="wss://rpi4.example.ts.net:8447/mqtt">
+                    <p class="hint">Musí začínat wss:// (šifrované spojení).</p>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Topic k odběru dat</label>
-                    <input type="text" id="mqttTopic" placeholder="drybox/status/#" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
+                <div class="field">
+                    <label for="mqttTopic">Topic telemetrie</label>
+                    <input type="text" id="mqttTopic" placeholder="drybox/status/#">
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Topic pro příkazy (Commands)</label>
-                    <input type="text" id="mqttCmdTopic" placeholder="drybox/commands" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
+                <div class="field">
+                    <label for="mqttCmdTopic">Topic příkazů</label>
+                    <input type="text" id="mqttCmdTopic" placeholder="drybox/commands">
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1.5">Username (volitelné)</label>
-                        <input type="text" id="mqttUser" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
+                <div class="row2">
+                    <div class="field">
+                        <label for="mqttUser">Uživatel</label>
+                        <input type="text" id="mqttUser" autocomplete="username">
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1.5">Password (volitelné)</label>
-                        <input type="password" id="mqttPass" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
+                    <div class="field">
+                        <label for="mqttPass">Heslo</label>
+                        <input type="password" id="mqttPass" autocomplete="current-password">
                     </div>
                 </div>
-                
-                <div class="pt-6">
-                    <button onclick="saveSettings()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 rounded-xl transition-colors shadow-lg shadow-blue-500/30">
-                        Uložit a Připojit
-                    </button>
-                </div>
+                <button type="button" onclick="saveSettings()" class="btn btn-primary btn-block">Uložit a připojit</button>
             </div>
         </div>
     </div>
 
-    <!-- Modální okno: nastavení sušení konkrétního boxu -->
-    <div id="boxConfigModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex overflow-y-auto overscroll-contain p-3 sm:p-4">
-        <div class="m-auto bg-cardBg p-5 sm:p-8 rounded-2xl w-full max-w-md shadow-2xl border border-slate-700">
-            <div class="flex justify-between items-start mb-6">
+    <!-- Okno: nastavení sušení konkrétního boxu -->
+    <div id="boxConfigModal" class="modal hidden">
+        <div class="window raised" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+            <div class="titlebar">
                 <div>
-                    <h2 class="text-xl font-bold text-white">Nastavení sušení</h2>
-                    <div id="cfgBoxId" class="font-mono text-xs text-slate-500 mt-1"></div>
+                    <h2 id="cfgTitle">Nastavení sušení</h2>
+                    <div id="cfgBoxId" class="sub"></div>
                 </div>
-                <button onclick="closeBoxConfig()" class="text-slate-400 hover:text-white transition-colors">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                <button type="button" onclick="closeBoxConfig()" class="btn" aria-label="Zavřít">
+                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h2v2h4V2h2V0h3v3h-2v2H10v4h2v2h2v3h-3v-2H9v-2H5v2H3v2H0v-3h2V9h2V5H2V3H0z"></path></svg>
                 </button>
             </div>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Název boxu</label>
-                    <input type="text" id="cfgName" maxlength="20" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            <div class="window-body">
+                <div class="field">
+                    <label for="cfgName">Název boxu</label>
+                    <input type="text" id="cfgName" maxlength="20">
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Materiál</label>
-                    <select id="cfgMaterial" onchange="applyProfileToForm()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"></select>
-                    <p id="cfgProfileHint" class="text-xs text-slate-500 mt-1"></p>
+                <div class="field">
+                    <label for="cfgMaterial">Materiál</label>
+                    <select id="cfgMaterial" onchange="applyProfileToForm()"></select>
+                    <p id="cfgProfileHint" class="hint"></p>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Režim sušení</label>
-                    <select id="cfgMode" onchange="updateModeLabels(true)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                <div class="field">
+                    <label for="cfgMode">Režim sušení</label>
+                    <select id="cfgMode" onchange="updateModeLabels(true)">
                         <option value="time">Na čas</option>
                         <option value="auto">Do sucha (podle vlhkosti)</option>
                     </select>
-                    <p id="cfgModeHint" class="text-xs text-slate-500 mt-1"></p>
+                    <p id="cfgModeHint" class="hint"></p>
                 </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1.5">Teplota (°C)</label>
-                        <input type="number" id="cfgTemp" min="30" max="65" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                <div class="row2">
+                    <div class="field">
+                        <label for="cfgTemp">Teplota (°C)</label>
+                        <input type="number" id="cfgTemp" min="30" max="65" step="1">
                     </div>
-                    <div>
-                        <label id="cfgHoursLabel" class="block text-sm font-medium text-slate-300 mb-1.5">Délka (h)</label>
-                        <input type="number" id="cfgHours" min="0" max="72" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                        <p id="cfgHoursHint" class="text-xs text-slate-500 mt-1">0 = bez omezení</p>
+                    <div class="field">
+                        <label id="cfgHoursLabel" for="cfgHours">Délka (h)</label>
+                        <input type="number" id="cfgHours" min="0" max="72" step="0.5">
+                        <p id="cfgHoursHint" class="hint">0 = bez omezení</p>
                     </div>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Po dosušení</label>
-                    <select id="cfgAfter" onchange="document.getElementById('cfgStoreWrap').classList.toggle('hidden', this.value !== 'store')" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                <div class="field">
+                    <label for="cfgAfter">Po dosušení</label>
+                    <select id="cfgAfter" onchange="document.getElementById('cfgStoreWrap').classList.toggle('hidden', this.value !== 'store')">
                         <option value="off">Vypnout ohřev</option>
                         <option value="store">Skladovat (udržovací teplota)</option>
                     </select>
                 </div>
-                <div id="cfgStoreWrap" class="hidden">
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Teplota skladování (°C)</label>
-                    <input type="number" id="cfgStoreTemp" min="30" max="45" step="1" value="35" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                <div id="cfgStoreWrap" class="field hidden">
+                    <label for="cfgStoreTemp">Teplota skladování (°C)</label>
+                    <input type="number" id="cfgStoreTemp" min="30" max="45" step="1" value="35">
                 </div>
-                <div class="border-t border-slate-700 pt-4">
-                    <div class="flex justify-between items-center mb-2">
-                        <label class="text-sm font-medium text-slate-300">Váha</label>
-                        <span id="cfgScaleState" class="text-xs text-slate-500"></span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button onclick="sendTare()" class="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-semibold py-2.5 rounded-xl transition-colors">Tárovat (prázdná)</button>
-                        <div class="flex gap-2">
-                            <input type="number" id="cfgCalGrams" min="10" max="5000" placeholder="g závaží" class="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500">
-                            <button onclick="sendCalibrate()" class="shrink-0 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-semibold px-3 rounded-xl transition-colors">Kalibrovat</button>
+                <div class="divider" aria-hidden="true"></div>
+                <div class="field">
+                    <div class="pair"><span class="label">Váha</span><span id="cfgScaleState" class="hint" style="margin: 0 0 6px"></span></div>
+                    <div class="scale-row">
+                        <button type="button" onclick="sendTare()" class="btn">Tárovat (prázdná)</button>
+                        <div class="cal">
+                            <input type="number" id="cfgCalGrams" min="10" max="5000" placeholder="g závaží" aria-label="Hmotnost závaží v gramech">
+                            <button type="button" onclick="sendCalibrate()" class="btn">Kalibrovat</button>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1">Tára: kolébka bez cívky. Kalibrace: po táře polož závaží známé hmotnosti.</p>
+                    <p class="hint">Tára: kolébka bez cívky. Kalibrace: po táře polož závaží známé hmotnosti.</p>
                 </div>
-                <p id="cfgError" class="hidden text-sm text-red-400"></p>
-                <div class="grid grid-cols-2 gap-3 pt-4">
-                    <button onclick="saveBoxConfig(false)" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-semibold py-3 rounded-xl transition-colors">Uložit</button>
-                    <button onclick="saveBoxConfig(true)" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 rounded-xl transition-colors shadow-lg shadow-blue-500/30">Uložit a spustit</button>
+                <p id="cfgError" class="error-text hidden"></p>
+                <div class="row2">
+                    <button type="button" onclick="saveBoxConfig(false)" class="btn">Uložit</button>
+                    <button type="button" onclick="saveBoxConfig(true)" class="btn btn-primary">Uložit a spustit</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Mřížka pro dynamicky generované karty boxů -->
-    <div id="dryboxGrid" class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <!-- Karty se automaticky přidají sem -->
+    <!-- Prázdný stav, dokud nepřijde telemetrie -->
+    <div id="emptyState" class="empty">
+        <h2>Čekám na sušičky…</h2>
+        <p>Karty se objeví, jakmile box pošle první data. Bez připojení zkontroluj nastavení vpravo nahoře.</p>
     </div>
 
-    <!-- Šablona pro Drybox Kartu (Zůstává skrytá v DOMu, slouží jen pro klonování) -->
-    <template id="dryboxTemplate">
-        <div class="drybox-card bg-cardBg rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-700 flex flex-col gap-5 relative transition-all hover:border-slate-600">
-            <!-- Odlesk / Gradient efekt na pozadí karty -->
-            <div class="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-                <div class="absolute -top-24 -right-24 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl"></div>
-            </div>
+    <!-- Mřížka karet boxů -->
+    <main id="dryboxGrid" class="boxes"></main>
 
-            <!-- Hlavička karty s ID, statusem a typem materiálu -->
-            <div class="flex justify-between items-start gap-3 relative z-30">
-                <div class="min-w-0">
-                    <h3 class="box-name text-lg sm:text-xl font-bold text-white leading-tight break-words line-clamp-2">Box</h3>
-                    <div class="mt-1"><span class="box-id font-mono text-[11px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded-md border border-blue-500/20">?</span></div>
-                    <div class="text-sm font-medium text-slate-400 flex items-center gap-2 mt-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-500 box-status-dot"></span>
-                        <span class="box-status capitalize">Čeká na data</span>
-                    </div>
+    <!-- Šablona karty (klonuje se pro každý box) -->
+    <template id="dryboxTemplate">
+        <section class="drybox-card card raised">
+            <div class="card-head">
+                <div class="card-title">
+                    <h3 class="box-name">Box</h3>
+                    <div class="card-id">ID <span class="box-id">?</span></div>
+                    <span class="box-status-dot tag"><span class="box-status">Čeká na data</span></span>
                 </div>
-                <!-- Výběr materiálu s dropdown menu + nastavení boxu -->
-                <div class="relative z-40 flex items-start gap-2 shrink-0">
-                    <button type="button" class="box-config-btn p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-400 hover:text-white transition-all cursor-pointer" title="Nastavení sušení">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                <div class="card-tools">
+                    <button type="button" class="box-config-btn btn btn-icon" aria-label="Nastavení sušení" title="Nastavení sušení">
+                        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M2 3h10v2H2zM14 1h2v6h-2zM16 3h2v2h-2zM2 9h4v2H2zM6 7h2v6H6zM8 9h10v2H8zM2 15h8v2H2zM10 13h2v6h-2zM12 15h6v2h-6z"></path></svg>
                     </button>
-                    <div class="relative">
-                    <button type="button" class="box-type-btn bg-slate-900 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-sm font-bold tracking-wide text-slate-300 hover:text-white shadow-inner flex items-center gap-1.5 transition-all cursor-pointer group" title="Změnit typ materiálu">
-                        <span class="box-type">---</span>
-                        <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-300 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                        </svg>
-                    </button>
-                    <!-- Dropdown nabídka materiálů -->
-                    <div class="material-dropdown hidden absolute right-0 mt-2 w-36 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-50 overflow-hidden">
-                        <div class="text-[10px] uppercase font-bold text-slate-500 px-3 py-1 border-b border-slate-800 tracking-wider">Materiál</div>
-                        <div class="max-h-48 overflow-y-auto py-1">
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="PLA">PLA</button>
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="PETG">PETG</button>
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="ABS">ABS</button>
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="ASA">ASA</button>
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="TPU">TPU</button>
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="PA (Nylon)">PA (Nylon)</button>
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="PC">PC</button>
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="PVA">PVA</button>
-                            <button type="button" class="mat-opt w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-blue-600/20 flex items-center justify-between transition-colors cursor-pointer" data-mat="HIPS">HIPS</button>
+                    <div style="position: relative">
+                        <button type="button" class="box-type-btn btn mat-btn" aria-label="Změnit materiál" title="Změnit materiál">
+                            <span class="box-type">---</span>
+                            <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path fill="currentColor" d="M0 0h10L5 6z"></path></svg>
+                        </button>
+                        <div class="material-dropdown menu raised hidden">
+                            <div class="label">Materiál</div>
+                            <button type="button" class="mat-opt" data-mat="PLA">PLA</button>
+                            <button type="button" class="mat-opt" data-mat="PETG">PETG</button>
+                            <button type="button" class="mat-opt" data-mat="ABS">ABS</button>
+                            <button type="button" class="mat-opt" data-mat="ASA">ASA</button>
+                            <button type="button" class="mat-opt" data-mat="TPU">TPU</button>
+                            <button type="button" class="mat-opt" data-mat="PA (Nylon)">PA (Nylon)</button>
+                            <button type="button" class="mat-opt" data-mat="PC">PC</button>
+                            <button type="button" class="mat-opt" data-mat="PVA">PVA</button>
+                            <button type="button" class="mat-opt" data-mat="HIPS">HIPS</button>
                         </div>
-                    </div>
                     </div>
                 </div>
             </div>
 
             <!-- Chyba (topení vypnuto) -->
-            <div class="box-error hidden relative z-10 bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl px-4 py-3">
-                <div class="font-bold">Chyba – topení vypnuto</div>
+            <div class="box-error card-error hidden" role="alert">
+                <strong>Chyba – topení vypnuto</strong>
                 <div class="box-error-msg"></div>
-                <div class="text-xs text-red-400/70 mt-1">Po odstranění příčiny potvrď tlačítkem dole.</div>
+                <p>Po odstranění příčiny potvrď tlačítkem dole.</p>
             </div>
 
-            <!-- Hlavní sekce metrik (Váha velkým, Teplota a Vlhkost vedle) -->
-            <div class="grid grid-cols-2 gap-4 relative z-10">
-                <!-- Váha -->
-                <div class="min-w-0 bg-slate-900 p-3 sm:p-4 rounded-xl border border-slate-700/50 shadow-inner flex flex-col justify-center">
-                    <div class="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Váha</div>
-                    <div class="text-2xl sm:text-3xl font-black text-white flex items-baseline gap-1 whitespace-nowrap">
-                        <span class="box-weight tracking-tight">0.0</span> <span class="text-sm text-slate-500 font-bold">g</span>
-                    </div>
+            <!-- Váha, teplota, vlhkost -->
+            <div class="metrics">
+                <div class="metric sunken">
+                    <div class="label">Váha</div>
+                    <div class="big"><span class="box-weight">--</span><small> g</small></div>
                 </div>
-                
-                <!-- Teplota a Vlhkost -->
-                <div class="min-w-0 bg-slate-900 p-3 sm:p-4 rounded-xl border border-slate-700/50 shadow-inner flex flex-col justify-between gap-3">
-                    <div class="flex justify-between items-end gap-2">
-                        <div class="text-[10px] sm:text-xs text-slate-500 uppercase font-bold tracking-wider">Teplota</div>
-                        <div class="text-lg sm:text-xl font-bold text-orange-400 drop-shadow-sm whitespace-nowrap"><span class="box-temp">0.0</span><span class="text-sm text-orange-500/70">°C</span></div>
-                    </div>
-                    <div class="w-full h-px bg-slate-800"></div>
-                    <div class="flex justify-between items-end gap-2">
-                        <div class="text-[10px] sm:text-xs text-slate-500 uppercase font-bold tracking-wider">Vlhkost</div>
-                        <div class="text-lg sm:text-xl font-bold text-cyan-400 drop-shadow-sm whitespace-nowrap"><span class="box-hum">0.0</span><span class="text-sm text-cyan-500/70">%</span></div>
-                    </div>
+                <div class="metric sunken">
+                    <div class="pair"><span class="label">Teplota</span><span class="num num-temp"><span class="box-temp">--</span>°</span></div>
+                    <div class="pair"><span class="label">Vlhkost</span><span class="num num-hum"><span class="box-hum">--</span> %</span></div>
                 </div>
             </div>
 
-            <!-- Profil sušení: cíl, časovač, skladování -->
-            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 relative z-10 text-center">
-                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
-                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Cíl</div>
-                    <div class="text-xs sm:text-sm font-bold text-orange-300"><span class="box-target">--</span> °C</div>
-                </div>
-                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
-                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider box-timer-label">Délka</div>
-                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-timer">--</div>
-                </div>
-                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
-                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Potom</div>
-                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-after">--</div>
-                </div>
+            <!-- Profil sušení, topení, ventilace, okolí -->
+            <div class="tiles">
+                <div class="tile"><div class="label">Cíl</div><div class="tile-val"><span class="box-target">--</span> °C</div></div>
+                <div class="tile"><div class="label box-timer-label">Délka</div><div class="tile-val box-timer">--</div></div>
+                <div class="tile"><div class="label">Potom</div><div class="tile-val box-after">--</div></div>
+                <div class="tile"><div class="label">Topení</div><div class="tile-val box-heater">--</div></div>
+                <div class="tile"><div class="label">Ventilace</div><div class="tile-val box-fans">--</div></div>
+                <div class="tile"><div class="label">Venku</div><div class="tile-val box-outside">--</div></div>
             </div>
 
-            <!-- Topení, ventilace, okolí -->
-            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 relative z-10 text-center">
-                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
-                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Topení</div>
-                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-heater">--</div>
-                </div>
-                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
-                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Ventilace</div>
-                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-fans">--</div>
-                </div>
-                <div class="bg-slate-900/60 rounded-lg border border-slate-800 py-2">
-                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Venku</div>
-                    <div class="text-xs sm:text-sm font-bold text-slate-200 box-outside">--</div>
-                </div>
+            <!-- Graf hmotnosti (posledních 5 minut) -->
+            <div class="chart sunken">
+                <canvas class="box-chart" role="img" aria-label="Graf hmotnosti za posledních 5 minut"></canvas>
             </div>
 
-            <!-- Graf historie váhy -->
-            <div class="h-36 w-full mt-2 relative z-10 bg-slate-900/50 rounded-xl p-2 border border-slate-800">
-                <canvas class="box-chart"></canvas>
-            </div>
-
-            <!-- Ovládací tlačítko -->
-            <button class="stop-btn mt-1 w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/30 font-bold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 z-10">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path></svg>
-                Zastavit sušení
-            </button>
-        </div>
+            <!-- Hlavní tlačítko: spustit / zastavit / potvrdit chybu -->
+            <button type="button" class="stop-btn btn btn-block btn-primary">Spustit sušení</button>
+        </section>
     </template>
 
     <!-- Hlavní aplikační logika -->
@@ -334,30 +376,6 @@
             loadSettings();
             connectMQTT();
             
-            // --- DEMO DATA PRO PREVIEW (Můžeš později smazat) ---
-            /*setTimeout(() => {
-                try {
-                    if (Object.keys(activeBoxes).length === 0) {
-                        processTelemetry({ id: 1, weight: 450.5, temp: 45.2, hum: 15.8, type: "PLA", status: "drying" });
-                        processTelemetry({ id: 2, weight: 820.0, temp: 40.1, hum: 22.5, type: "PETG", status: "idle" });
-                        
-                        // Simulace pohybu váhy pro graf (aktualizace každé 3 vteřiny)
-                        setInterval(() => {
-                            if(activeBoxes[1]) {
-                                const w = parseFloat(activeBoxes[1].elements.weight.innerText);
-                                processTelemetry({ id: 1, weight: w - (Math.random() * 0.5), temp: 45.2 + (Math.random()*0.2 - 0.1), hum: 15.8, type: "PLA", status: "drying" });
-                            }
-                        }, 3000);
-                    }
-                } catch (e) {
-                    const errEl = document.createElement('div');
-                    errEl.style.color = 'red';
-                    errEl.style.padding = '20px';
-                    errEl.innerText = 'Chyba při vykreslování: ' + e.message + '\n' + e.stack;
-                    document.body.prepend(errEl);
-                }
-            }, 800);*/
-            // ----------------------------------------------------
         }
 
         if (document.readyState === 'loading') {
@@ -402,13 +420,8 @@
 
         function updateConnectionStatus(isConnected) {
             const statusEl = document.getElementById('connectionStatus');
-            if (isConnected) {
-                statusEl.className = 'flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/10 text-green-400 border border-green-500/20 text-sm font-semibold shadow-sm transition-colors';
-                statusEl.innerHTML = '<div class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></div>Připojeno';
-            } else {
-                statusEl.className = 'flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-sm font-semibold shadow-sm transition-colors';
-                statusEl.innerHTML = '<div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></div>Odpojeno';
-            }
+            statusEl.className = isConnected ? 'tag tag-on' : 'tag tag-off';
+            statusEl.textContent = isConnected ? 'Připojeno' : 'Odpojeno';
         }
 
         // ==========================================
@@ -688,12 +701,12 @@
 
             // Topení, ventilace, okolí
             ui.heater.innerText = typeof data.heater_duty === 'number'
-                ? `${fmt(data.heater_temp, 0)} °C · ${data.heater_duty} %` : '--';
-            ui.heater.className = `text-xs sm:text-sm font-bold box-heater ${data.heater_on ? 'text-orange-400' : 'text-slate-200'}`;
+                ? `${fmt(data.heater_temp, 0)} °C · ${data.heater_duty} %` : '--';
+            ui.heater.className = `tile-val box-heater${data.heater_on ? ' is-hot' : ''}`;
             ui.fans.innerText = typeof data.fan === 'number'
-                ? (data.vent ? `${data.fan} % + odtah` : (data.fan ? `${data.fan} %` : 'vyp')) : '--';
+                ? (data.vent ? `${data.fan} % + odtah` : (data.fan ? `${data.fan} %` : 'vyp')) : '--';
             ui.outside.innerText = typeof data.temp_out === 'number'
-                ? `${fmt(data.temp_out, 0)} °C · ${fmt(data.hum_out, 0)} %` : '--';
+                ? `${fmt(data.temp_out, 0)} °C · ${fmt(data.hum_out, 0)} %` : '--';
 
             // Chyba
             ui.errorBox.classList.toggle('hidden', !data.error);
@@ -732,27 +745,20 @@
             const isDrying = statusText === 'drying' || statusText === 'storing';
 
             ui.status.innerText = STATUS_CZ[statusText] || statusText;
-            // Změna barvy tečky podle toho, zda se suší
-            ui.statusDot.className = `w-2.5 h-2.5 rounded-full ${statusText === 'error' ? 'bg-red-500 animate-pulse'
-                : isDrying ? 'bg-orange-500 animate-pulse shadow-[0_0_8px_rgba(249,115,22,0.6)]' : 'bg-slate-500'}`;
+            // Štítek stavu: tvar a barva podle stavu (CSS .tag-*)
+            ui.statusDot.className = `box-status-dot tag${['drying', 'storing', 'error'].includes(statusText) ? ' tag-' + statusText : ''}`;
 
             // Dynamická změna textu a stylu tlačítka podle stavu sušení
             if (ui.stopBtn) {
                 if (statusText === 'error') {
-                    ui.stopBtn.innerHTML = 'Potvrdit chybu';
-                    ui.stopBtn.className = "stop-btn mt-1 w-full bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 font-bold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 z-10 cursor-pointer";
+                    ui.stopBtn.textContent = 'Potvrdit chybu';
+                    ui.stopBtn.className = 'stop-btn btn btn-block';
                 } else if (isDrying) {
-                    ui.stopBtn.innerHTML = `
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path></svg>
-                        Zastavit sušení
-                    `;
-                    ui.stopBtn.className = "stop-btn mt-1 w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/30 font-bold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 z-10 cursor-pointer";
+                    ui.stopBtn.textContent = 'Zastavit sušení';
+                    ui.stopBtn.className = 'stop-btn btn btn-block btn-danger';
                 } else {
-                    ui.stopBtn.innerHTML = `
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        Spustit sušení
-                    `;
-                    ui.stopBtn.className = "stop-btn mt-1 w-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-emerald-500/30 font-bold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 z-10 cursor-pointer";
+                    ui.stopBtn.textContent = 'Spustit sušení';
+                    ui.stopBtn.className = 'stop-btn btn btn-block btn-primary';
                 }
             }
 
@@ -847,18 +853,15 @@
             // DŮLEŽITÉ: Vložení do stránky (DOMu) musí proběhnout PŘED inicializací Chart.js!
             // Jinak Chart.js nemůže změřit rozměry Canvasu a vyhodí chybu "Cannot read properties of null (reading 'getComputedStyle')"
             grid.appendChild(clone);
+            document.getElementById('emptyState').classList.add('hidden');
             console.log(`Vytvořena nová karta pro Box ID: ${id}`);
 
             // Inicializace Chart.js pro tento box
             const ctx = elements.canvas.getContext('2d');
             
-            // Vytvoření jemného gradientu pod křivkou
-            const gradient = ctx.createLinearGradient(0, 0, 0, 150);
-            gradient.addColorStop(0, 'rgba(56, 189, 248, 0.4)'); // sky-400
-            gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
-
-            Chart.defaults.color = '#64748b'; // slate-500
-            Chart.defaults.font.family = 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+            // Styl Terminál 95: schodovitá čára bez výplně, paleta Solarized
+            Chart.defaults.color = '#93a1a1';
+            Chart.defaults.font.family = '"IBM Plex Mono", ui-monospace, monospace';
 
             const chart = new Chart(ctx, {
                 type: 'line',
@@ -867,13 +870,12 @@
                     datasets: [{
                         label: 'Váha (g)',
                         data: [],
-                        borderColor: '#38bdf8', // sky-400
-                        backgroundColor: gradient,
+                        borderColor: '#2aa198',
                         borderWidth: 2,
-                        pointRadius: 0,           // Skrytí bodů pro čistší linii
-                        pointHitRadius: 10,       // Interakce myši je stále možná
-                        fill: true,
-                        tension: 0.4              // Hladká křivka
+                        pointRadius: 0,           // Bez bodů, jen čára
+                        pointHitRadius: 10,       // Najetí myší funguje
+                        fill: false,
+                        stepped: true             // Pixelové schody
                     }]
                 },
                 options: {
@@ -887,11 +889,12 @@
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: 'rgba(15, 23, 42, 0.9)', // slate-900
-                            titleColor: '#f8fafc',
-                            bodyColor: '#cbd5e1',
-                            borderColor: '#334155',
-                            borderWidth: 1,
+                            backgroundColor: '#073642',
+                            titleColor: '#eee8d5',
+                            bodyColor: '#93a1a1',
+                            borderColor: '#586e75',
+                            borderWidth: 2,
+                            cornerRadius: 0,
                             displayColors: false
                         }
                     },
@@ -903,7 +906,7 @@
                             display: true,
                             position: 'right',
                             grid: { 
-                                color: 'rgba(51, 65, 85, 0.5)', // slate-700
+                                color: '#0f4654',
                                 drawBorder: false
                             },
                             ticks: { 
