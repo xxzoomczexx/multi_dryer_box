@@ -116,6 +116,8 @@ Když druhá větev není na disku:
 - Ostrý firmware je v desce, MQTT a web fungují. S připojenými čidly a topením zatím **netestovaný** → další krok je test
   podle checklistu v README větve FIRMWARE (dělá uživatel u desky). Pak doladit PI (`PI_KP`, `PI_KI`) a `AUTO_DRY_RATE`.
 - Mechanika: aktuální model `susicka_celek_v3` ve Fusionu. Jak daleko je tisk a sestavení boxu, zapsané není – zeptat se.
+- Notifikace do ntfy běží od 2026-12-19 (služba `drybox-notify` na rpi4, topic `susicka`: dosušeno, chyba, box
+  offline) → FIRMWARE `CLAUDE.md`, sekce „Notifikace do ntfy“, kód v FIRMWARE `nastroje/notify/`.
 - Dokumentace 2026-12-18/19: README všech větví přepsaná pro lidi, podrobnosti v `CLAUDE.md` po větvích.
 - `config.h` s Wi-Fi heslem odebrán z gitu v PCB (`203bbed`) i WEB (`d374922`), ale heslo zůstává
   v historii na GitHubu → heslo k Wi-Fi změnit.
@@ -124,8 +126,6 @@ Když druhá větev není na disku:
 
 Jeden řádek na nápad, podrobnosti jsou v odkazovaném souboru. Nový nápad zapsat sem + rozepsat tam, kam patří.
 
-- **Notifikace do ntfy** (2026-12-19): služba na rpi4 čte telemetrii a posílá „dosušeno“, chybu a „box offline“
-  do ntfy na rpi4 → FIRMWARE `CLAUDE.md`, sekce „Nápad: notifikace do ntfy“.
 - **Tisk z boxu** (režim pro tisk přímo z boxu) → FIRMWARE `CLAUDE.md`, tabulka Režimy.
 - **Do sucha potvrdit i úbytkem hmotnosti** (pozor na teplotní drift tenzometru) → FIRMWARE `CLAUDE.md`, Režim „do sucha“.
 - **Váha: odečet prázdné cívky a hodnocení trendu** → `.claude/mechanika.md`, Vážení.
