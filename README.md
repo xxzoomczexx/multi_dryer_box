@@ -1,90 +1,28 @@
-# 📦 Multi-Box Filament Dryer System
+# Sušička filamentu
 
-IoT systém pro monitorování a řízení více filamentových sušiček současně. Real-time přehled o stavu materiálu (váha, teplota, vlhkost) v dashboardu s možností přímé integrace do systémů chytré domácnosti a 3D tiskových serverů.
+Maturitní práce, SPŠE a VOŠ Plzeň, obor Elektrotechnika – internet věcí.
 
----
+Box na cívku filamentu pro 3D tisk. Filament v něm vyschne, box hlídá vlhkost a váží, kolik filamentu na cívce zbývá. Ovládá se přes web, doma i odjinud.
 
-## 🌐 Live Demo
+![Řídicí deska](https://raw.githubusercontent.com/xxzoomczexx/multi_dryer_box/PCB/obrazky/deska_3d.png)
 
-**Prohlédněte si běžící webový dashboard zde:**  
-👉 **[https://xxzoomczexx.github.io/multi_dryer_box/](https://xxzoomczexx.github.io/multi_dryer_box/)**
+## Jak to funguje
 
-*(Dashboard funguje jako statická vizualizace MQTT dat z připojených hardwarových sušiček).*
+Každý box má vlastní desku s mikrokontrolérem RP2350A a Wi-Fi. Topení ohřívá vzduch, ventilátor ho žene kolem cívky a druhý ventilátor vyfouká vlhký vzduch ven, když je uvnitř víc vody než venku. Teplotu a vlhkost měří dvě čidla (v komoře a venku), hmotnost tenzometr pod cívkou.
 
----
+Data jdou přes MQTT na můj Raspberry Pi. Na webu má každý box kartu s hodnotami a grafem hmotnosti a v nastavení se volí materiál, teplota a délka sušení. Sušit jde buď nastavenou dobu, nebo dokud z filamentu přestane odcházet vlhkost.
 
-## 🚀 Rychlý návod k sestavení pro Raspberry Pi Pico W / Pico 2 W
+## Co je ve kterých větvích
 
-Master Node se připojuje přímo přes **Wi-Fi** a **MQTT protocol (lwIP)** na cloudový broker bez nutnosti mít spuštěný jakýkoliv skript na PC.
+| Větev | Obsah |
+|---|---|
+| [PCB](https://github.com/xxzoomczexx/multi_dryer_box/tree/PCB) | deska v KiCadu, výrobní data, osazení, mechanika boxu |
+| [FIRMWARE](https://github.com/xxzoomczexx/multi_dryer_box/tree/FIRMWARE) | program pro desku (C, Pico SDK) |
+| [WEB](https://github.com/xxzoomczexx/multi_dryer_box/tree/WEB) | webový dashboard |
+| main | tohle README a kód úplně prvního pokusu s Raspberry Pi Pico W ze září 2026 |
 
-### 1. Konfigurace Wi-Fi přístupových údajů
+Dashboard je i na [GitHub Pages](https://xxzoomczexx.github.io/multi_dryer_box/). Tam je ale jen rozhraní: data z boxu jdou na můj broker a ten je přístupný jen mým zařízením.
 
-Před kompilací zkontrolujte v kořenu projektu soubor `config.h` (můžete zkopírovat ze šablony `config.h.example`):
+## Stav (prosinec 2026)
 
-```bash
-cp config.h.example config.h
-```
-
-Otevřete `config.h` a zadejte název a heslo k vaší Wi-Fi síti:
-
-```c
-#define WIFI_SSID       "NAZEV_VASI_WIFI"
-#define WIFI_PASSWORD   "VASE_HESLO"
-```
-
-*(Soubor `config.h` je v `.gitignore`, vaše heslo se nedostane do Git repozitáře).*
-
-### 2. Kompilace a nahrání firmwaru
-
-1. Otevřete projekt ve VS Code s nainstalovaným **Raspberry Pi Pico extension** (Pico SDK 2.x).
-2. Sestavte projekt pro **Pico W** (nebo `pico2_w` pro Pico 2 W):
-   ```bash
-   cmake -B build -S . -DPICO_BOARD=pico_w
-   cmake --build build
-   ```
-3. Zapojte **Raspberry Pi Pico W** v BOOTSEL režimu (se stisknutým tlačítkem BOOTSEL) a nahrajte vygenerovaný soubor `build/drybox_firmware.uf2` přetažením na disk `RPI-RP2`.
-
----
-
-## 🏗️ Architektura Systému (Data Flow)
-
-Systém je navržen pro modularitu a stabilitu komunikace. Skládá se z několika vrstev:
-
-1. **Sensor Nodes (RP2040):** Každý sušicí box obsahuje vlastní mikrokontrolér, který sbírá data z lokálních senzorů a stará se o topná tělesa.
-2. **Master Node (Pico W / Pico 2 W):** Centrální mozek systému. Přijímá data přes CAN/I2C od jednotlivých boxů a posílá je přes Wi-Fi.
-3. **Direct MQTT / Wi-Fi (lwIP):** Master Node využívá Wi-Fi stack CYW43439 pro bezpečné odeslání agregovaných dat přes internet k MQTT brokeru.
-4. **Cloud Broker:** Zprostředkovatel zpráv (`test.mosquitto.org` / `54.36.178.49`).
-5. **Frontend (GitHub Pages):** Koncový klient přistupující k datům přes Secure WebSockets (`wss://test.mosquitto.org:8081/mqtt`) a vizualizující je v reálném čase.
-
----
-
-## ✨ Klíčové Vlastnosti (Key Features)
-
-- 📡 **Přístup odkudkoliv:** Systém využívá MQTT a nevyžaduje žádný složitý port-forwarding na routeru ani pevnou veřejnou IP adresu.
-- ⚡ **Plug & Play Multi-Box:** Automatické generování unikátního ID sušičky z HW MAC adresy. Můžete nahrát jeden `.uf2` soubor na libovolný počet Pico desek bez ručních změn kódu.
-- 🔒 **Bezpečné uložení údajů:** Wi-Fi credentials uložené v ignorovaném `config.h`.
-- 📊 **Integrace a API:** Architektura otevírá cesty pro integrace do systémů **Home Assistant** a API endpointů tiskových platforem, jako je **Prusa Connect**.
-
----
-
-## 🛠️ Hardware Details
-
-- **Raspberry Pi Pico W (RP2040) / Pico 2 W (RP2350):** Mikrokontrolér s integrovaným Wi-Fi modulem CYW43439 pro Master Node.
-- **Raspberry Pi RP2040:** Cenově dostupné a spolehlivé mikrokontroléry pro jednotlivé podřízené uzly (Sensor Nodes).
-- **SHT4x:** Digitální senzory pro měření teploty a relativní vlhkosti uvnitř filamentových boxů.
-- **HX711:** 24bitový A/D převodník a tenzometry pro přesné měření hmotnosti a úbytku filamentu.
-
----
-
-## 💻 Software Stack
-
-| Vrstva | Použitá Technologie | Popis |
-| :--- | :--- | :--- |
-| **Firmware** | C / C++ (Pico SDK 2.3) | Nízkoúrovňový kód pro sběr dat ze senzorů, Wi-Fi a MQTT komunikaci. |
-| **Networking** | lwIP / CYW43 Architecture | Integrovaný síťový stack pro Wi-Fi připojení a MQTT klienta. |
-| **Frontend** | HTML5, Vanilla JavaScript | Plně statická single-file aplikace (SPA) hostovaná na GitHub Pages. |
-| **Styling & UI** | Tailwind CSS (CDN) | Dark Mode designový systém pro esteticky čisté a responzivní UI prvky. |
-| **Vizualizace** | Chart.js | Real-time grafy uchovávající a vykreslující historii úbytku hmotnosti v čase. |
-| **Cloud Bridge** | MQTT.js | WebSockets klient pro čtení telemetrie v prohlížeči a odesílání kontrolních příkazů. |
-
----
+Deska je vyrobená a oživená, firmware i web běží. Teď testuju čidla a topení s novým firmwarem, potom přijde na řadu box. Odevzdání je v dubnu 2027.
