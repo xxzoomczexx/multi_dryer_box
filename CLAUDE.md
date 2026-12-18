@@ -125,6 +125,10 @@ Když druhá větev není na disku:
 Říjen 2026 schválení konceptu · listopad–prosinec KiCad + 3D model · leden 2027 osazení a oživení ·
 únor firmware a MQTT · březen–duben web a testy sušení · odevzdání duben 2027.
 
+Tohle je oficiální harmonogram práce a tak má zůstat (neupravovat podle skutečnosti). Uživatel na projektu ve
+skutečnosti začal pracovat už v květnu 2026, proto je před harmonogramem (deska osazená a oživená v listopadu
+a prosinci 2026, ostrý firmware a web v prosinci 2026).
+
 ## Subagenti a další soubory
 
 Subagenti v `.claude/agents/`: `hledac` (Haiku – jen hledání/čtení souborů), `pcb-navrhar` (Opus – PCB, schéma,
