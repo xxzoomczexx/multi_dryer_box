@@ -29,6 +29,6 @@ Dashboard je nasazen jako plně statická single-file aplikace:
 | **Frontend Framework** | Vanilla HTML5 / ES6 JavaScript | Single-file SPA aplikace bez nutnosti Node.js build kroku. |
 | **Styling** | Vlastní CSS + Google Fonts (VT323, IBM Plex Mono) | Styl Terminál 95, bez frameworku. |
 | **MQTT Client** | MQTT.js (CDN) | WebSockets komunikace s brokerem. |
-| **Vizualizace** | Chart.js (CDN) | Plynulé vyhlazené grafy váhy. |
+| **Vizualizace** | Chart.js (CDN) | Schodovitý graf váhy za posledních 5 minut. |
 
 ---
