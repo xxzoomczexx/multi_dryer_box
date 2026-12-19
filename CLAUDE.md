@@ -72,9 +72,19 @@ Když druhá větev není na disku:
   jako od AI** – raději prvky oken Win95 (titulkové pruhy, plastické hrany) než volně položené panely.
 - Karta boxu (2026-12-19) = okno Win95: `section.drybox-card.card.raised[data-state]` → `.titlebar.card-bar` (název,
   tlačítko nastavení, výběr materiálu), `.card-body` (chyba, váha/teplota/vlhkost, dva rámečky `fieldset.group`
-  „Sušení“ a „Box“ s řádky `.prop`, graf, hlavní tlačítko) a `.statusbar` dole (štítek stavu + ID). Barva pruhu podle
+  s řádky `.prop` – sušení a hardware, ASCII pohled do komory, graf, hlavní tlačítko); rámečky jsou bez popisků
+  (`legend` uživatel nechtěl) a `.statusbar` dole (štítek stavu + ID). Barva pruhu podle
   `data-state` (nastavuje `processTelemetry` přes `ui.root`): suší/skladuje = azurová (aktivní okno), nečinný = šedá
   `--line` (neaktivní okno), chyba = červená. JS hledá prvky podle tříd `box-*` a `tile-val` – při úpravách zachovat.
+- ASCII experimenty (2026-12-19, plátno v Claude, soukromý odkaz v lokální paměti): uživateli se líbí čistě textový
+  vzhled. „Terminál 95 v textu“ hezký, ale hůř čitelný; „Správce sušiček“ ve stylu Norton Commanderu připomíná UEFI BIOS
+  (líbí se velmi); „dungeon“ (komora jako roguelike mapa) super; účtenka vtipná; teletext zajímavý, ale ne na maturitu.
+  Nápad uživatele: ASCII animace (ventilátor ap.) a časem tlačítko na změnu vzhledu (textové motivy).
+- ASCII pohled do komory (2026-12-19): `pre.box-scene` v kartě, kreslí `sceneHTML(data, tick)` (34 × 4 znaky),
+  společný takt 160 ms (`setInterval`, stojí na skryté záložce a při `prefers-reduced-motion`). Řídí se jen telemetrií:
+  ventilátor `|/-\` rychlostí podle `fan`, šipky `<` proudění jen při `fan` > 0, topení `[HS50]` oranžové + tetelení
+  při `heater_on`, červené při chybě; vlhkost `~` od cívky `@` k odtahu `«` jen při sušení (počet podle `dry_rate`,
+  při `vent` víc a rychleji); nečinný box šedý a statický. `aria-label` popisuje stav slovy.
 - Modály se posouvají (`.modal` overflow-y auto + `.window` margin auto), ověřeno 320–1280 px přes Playwright + Brave.
 
 ## Nasazení a testování
