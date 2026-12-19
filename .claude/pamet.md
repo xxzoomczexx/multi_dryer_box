@@ -31,7 +31,8 @@
   on this device)“, endpoint `http://127.0.0.1:27182/mcp` (Streamable HTTP, bez přihlášení, jen když Fusion běží).
   V repu je `.mcp.json` → po restartu Claude Code schválit server `autodesk-fusion`. Na každém PC zapnout zvlášť.
 - Model celé sušičky je v cloudu Fusionu: projekt **Default Project**; **aktuální je `susicka_celek_v3`** (HS50, hloubka 100 mm,
-  viz `.claude/mechanika.md`), starší `susicka_celek_v2` (PTC) a `susicka_celek_proto` (obal 272×116×292,
+  viz `.claude/mechanika.md`), z ní kopie **`susicka_celek_v4_proto_PLA`** (PLA prototyp bez šroubů na fitment check,
+  STL v `mechanika/proto_PLA/`), starší `susicka_celek_v2` (PTC) a `susicka_celek_proto` (obal 272×116×292,
   cívka, kolébka, tenzometr, přepážka, elektronika s deskou z KiCadu, topný modul, 5015, odtah 4010, SHT40),
   dále `deska` a `cirkulace_teploty`. Otevírá se z Data Panelu (stejný účet na každém PC).
 - Bez MCP: skripty v `mechanika/` (Shift+S → Scripts → + → složka → Run); topny_modul ukládá `nahled*.png` a `rozmery.txt`.

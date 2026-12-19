@@ -67,6 +67,51 @@ Značení: ✅ rozhodnuto · 💡 návrh (zatím nerozhodnuto).
   váhu mimo tenzometr), dělení boxu v půlce výšky (zbytečně dlouhé těsnění, dělený rukáv, 272 mm se nevejde na A1).
   Přívod čerstvého vzduchu = drážky ve dně oddílu elektroniky → oddíl → zpětný ventil → 5015; izolovat jen komoru, drážky nezakrýt.
 
+### PLA prototyp na fitment check – `susicka_celek_v4_proto_PLA` (2026-12-19)
+Kopie v3 (v3 beze změny). Účel: vyzkoušet, jestli vše sedí, a mít „domov“ pro elektroniku na práci. Bez izolace,
+**bez šroubů** (uživatel žádné nemá, má lepidlo na plasty). Všechny přidané prvky v timeline začínají `PLA:`.
+STL k tisku: `mechanika/proto_PLA/` (01–17, souřadnice sestavy – v sliceru natočit).
+- Obal rozřezán rovinami z = −11 (komora/vanička) a x = 40 (L/P) na 4 díly: Komora L 161×100×248, Komora P 119×100×248
+  (tisk naležato na vnější boční stěně, bez podpor), Vanička L 161×100×48, Vanička P 119×100×48 (dnem dolů).
+  Přepážka (obě desky) je **přilitá jako podlaha komory**; původní komponent Přepážka skrytý.
+- L↔P se **lepí**: na levých dílech přeplátovací lišty 2 mm (x 32…48, jazyk s vůlí 0,2) na stěnách, pod stropem a na podlaze.
+  Komora na vaničce jen leží, pod podlahou středicí okraj 2×4 mm (vůle 0,2) zleva, zprava a vzadu → jde sundat.
+- Přední stěna vaničky vyříznutá → 2 servisní kryty (L tenzometr, P deska): deska 2 mm přes čelo + vnitřní límec 6 mm
+  na tření (vůle 0,15) + úchyt. Tisknout nastojato na spodní hraně.
+- Deska: zadní drážka (štěrbina 1,8 mm, přesah 1,2) + vpředu 2 vodorovné pružné západky (ramínko 16 mm, háček přes
+  okraj 1 mm, x 74–78 a 112–116) + podložky pod okraj + 2 dorazy vlevo (x 51,4); doprava doráží jack o stěnu.
+  Vložení: zadní hranu do drážky, západky odtáhnout prstem, desku položit. Sloupky M3 z v3 skryté. Ramínka západek tisknout s podporou.
+- Tenzometr: držák z v3 přilitý k vaničce L + klec 12,7 (+0,15) přes pevný konec, nosník se zasune podél x;
+  doraz M5 nahrazen tištěným sloupkem. **Sloupek váhy PLA se sedlem** (nasadí se na nosník u x 0), kuželový nákružek
+  Ø 14 (z 4,9–8) nese kolébku, konec Ø 7,9 prochází dírou Ø 8,1 v desce kolébky (lepit / na tření). Náboj pod kolébkou
+  potlačen (kolébka se tiskne naplocho bez podpor). Původní ocel + PTFE skryté.
+  ⚠ Zjištěno: ve v3 kolébka stojí jen na hrotu PTFE sloupku → bez pevného spojení by se převrhla; do finálu vyřešit
+  (pevně spojit kolébka–sloupek–nosník jako plošinová váha, tepelný izolant mezi).
+- Kolébka: přidané díry Ø 8,3 pro hřídelky (ve v3 chyběly, kolize 0,6 cm³).
+- 5015: kolébka na podlaze (podložka 4,8 mm + boční stěny, sání na −x nezakryté). 4010: kapsa na levé stěně, zasune se shora.
+- SHT40 komora (zadní stěna x 87–113) a venku (vanička L, sloupky x −103…−77): štěrbiny 2 mm, deska 20×12 se zasune shora
+  (rozměr modulu ověřit na skutečném kusu).
+- Průchodky kabelů v podlaze: P x 145–154, y 38,7–44,5 (topení, TCO, NTC, 5015, SHT40) a L x −108…−98 (4010).
+- Rukáv: díry ve stěně 3,4 → 4,2, místo M3 4 tištěné kolíky Ø 4,0 (hlava Ø 7) zalisované do otvorů Ø 4,0 v blocích
+  rukávu. Komponent šroubů/matic skrytý. Žaluzie (volitelně) přilepit.
+- Neřešeno: uchycení chladiče SK 189 v rukávu (ve v3 sloupky M3) – **HS50 na chladič musí být přišroubovaný M3**
+  (tepelný kontakt) → na ostrou verzi koupit sadu M3. V PLA boxu netopit (rukáv u chladiče až ~85 °C).
+- Interference po úpravách: jen součástky uvnitř modelu desky (byly i ve v3).
+- **Podložky pro A1** (`mechanika/proto_PLA/bambu_A1/`, připravené CLI Bambu Studia 2.6, A1 0,4; uživatel chce
+  rychle → **0,28 mm Extra Draft, 2 stěny, výplň grid 8 %**, tree podpory, filament uživatele
+  `alzament-basic` = Generic PLA 195 °C, limit průtoku 12 mm³/s → tisk je omezený průtokem, širší čáry zpomalí).
+  Jeden nenaslicovaný projekt `susicka_proto_PLA_4_podlozky.3mf` se 4 podložkami – uživatel slicuje sám v Bambu Studiu.
+  Zkušební slicování: 1 komora L + kryty 9 h 14 min 366 g · 2 komora P + rukáv + kryt 5015 9 h 47 min 372 g ·
+  3 vaničky 3 h 25 min 131 g · 4 víko, kolébka, drobnosti 4 h 08 min 138 g → **~26,5 h, ~1,0 kg PLA**
+  (dřív 0,20 Standard / 3 stěny: 33 h, 1,25 kg; výplň 15 → 8 % ušetří jen ~20 g, stěny 3 mm vychází plné).
+  Další zrychlení jen přes vyšší průtok filamentu (teplota + `filament_max_volumetric_speed`) – bez souhlasu neměnit.
+  Skripty `bambu_A1/skripty/`: `priprava.py` (zploštění profilů
+  z dědičnosti + natočení STL, argument = výstupní složka), `podlozky.py` (pozice dílů), `projekt.py` (assemble_list.json
+  pro `bambu-studio.exe --load-assemble-list … --export-3mf`, spouštět ve výstupní složce – cesty jen jménem souboru,
+  jinak se do 3mf uloží celá cesta s uživatelským jménem; `pos_x/pos_y` = posun od polohy v STL,
+  každý kus zvlášť s `count` 1, protože u kopií se pozice počítá od první kopie). `--arrange 1` dává každý díl na vlastní
+  podložku. Volitelné díly (žaluzie, nožičky) na podložkách nejsou.
+
 ### Odvod vlhkosti
 Ohřátý vzduch vlhkost z filamentu přijme, ale v uzavřené komoře se absolutní vlhkost zvyšuje a sušení
 se zpomalí – vlhkost musí z komory pryč. Uživatel zvažuje silikagel nebo krátké vyvětrání.
