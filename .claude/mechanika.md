@@ -78,16 +78,20 @@ STL k tisku: `mechanika/proto_PLA/` (01–17, souřadnice sestavy – v sliceru 
   Komora na vaničce jen leží, pod podlahou středicí okraj 2×4 mm (vůle 0,2) zleva, zprava a vzadu → jde sundat.
 - Přední stěna vaničky vyříznutá → 2 servisní kryty (L tenzometr, P deska): deska 2 mm přes čelo + vnitřní límec 6 mm
   na tření (vůle 0,15) + úchyt. Tisknout nastojato na spodní hraně.
-- Deska: zadní drážka (štěrbina 1,8 mm, přesah 1,2) + vpředu 2 vodorovné pružné západky (ramínko 16 mm, háček přes
-  okraj 1 mm, x 74–78 a 112–116) + podložky pod okraj + 2 dorazy vlevo (x 51,4); doprava doráží jack o stěnu.
+- Deska: zadní drážka (štěrbina 2,2 mm, přesah 1,2) + vpředu 2 vodorovné pružné západky (ramínko 16 mm, háček přes
+  okraj 1 mm, 0,4 nad deskou, x 74–78 a 112–116). ⚠ Skutečná deska má **1,6 mm** (JLCPCB), model desky ve Fusionu jen
+  1,5 mm → kontrola kolizí to neodhalí; vůle počítat k 1,6. Vůle ve směru Z tisku dávat ≥ 0,4 (vrstva 0,28 zaokrouhlí
+  výšky o ±0,14) – proto i klec tenzometru nahoře, zarážka kapsy 4010 a sloupky kolébky 5015 mají 0,4.
+  Dál podložky pod okraj + 2 dorazy vlevo (x 51,4); doprava doráží jack o stěnu.
   Vložení: zadní hranu do drážky, západky odtáhnout prstem, desku položit. Sloupky M3 z v3 skryté. Ramínka západek tisknout s podporou.
-- Tenzometr: držák z v3 přilitý k vaničce L + klec 12,7 (+0,15) přes pevný konec, nosník se zasune podél x;
+- Tenzometr: držák z v3 přilitý k vaničce L + klec 12,7 (bok +0,15, nahoře +0,4) přes pevný konec, nosník se zasune podél x;
   doraz M5 nahrazen tištěným sloupkem. **Sloupek váhy PLA se sedlem** (nasadí se na nosník u x 0), kuželový nákružek
   Ø 14 (z 4,9–8) nese kolébku, konec Ø 7,9 prochází dírou Ø 8,1 v desce kolébky (lepit / na tření). Náboj pod kolébkou
   potlačen (kolébka se tiskne naplocho bez podpor). Původní ocel + PTFE skryté.
   ⚠ Zjištěno: ve v3 kolébka stojí jen na hrotu PTFE sloupku → bez pevného spojení by se převrhla; do finálu vyřešit
   (pevně spojit kolébka–sloupek–nosník jako plošinová váha, tepelný izolant mezi).
-- Kolébka: přidané díry Ø 8,3 pro hřídelky (ve v3 chyběly, kolize 0,6 cm³).
+- Kolébka: přidané díry Ø 8,3 pro hřídelky (ve v3 chyběly, kolize 0,6 cm³). Potlačení náboje potlačilo i navazující
+  řez děr (STL v commitu ee3406b díry neměl) → nový řez `PLA: diry hridelek 8.3` na konci historie.
 - 5015: kolébka na podlaze (podložka 4,8 mm + boční stěny, sání na −x nezakryté). 4010: kapsa na levé stěně, zasune se shora.
 - SHT40 komora (zadní stěna x 87–113) a venku (vanička L, sloupky x −103…−77): štěrbiny 2 mm, deska 20×12 se zasune shora
   (rozměr modulu ověřit na skutečném kusu).
@@ -102,7 +106,7 @@ STL k tisku: `mechanika/proto_PLA/` (01–17, souřadnice sestavy – v sliceru 
   `alzament-basic` = Generic PLA 195 °C, limit průtoku 12 mm³/s → tisk je omezený průtokem, širší čáry zpomalí).
   Jeden nenaslicovaný projekt `susicka_proto_PLA_4_podlozky.3mf` se 4 podložkami – uživatel slicuje sám v Bambu Studiu.
   Zkušební slicování: 1 komora L + kryty 9 h 14 min 366 g · 2 komora P + rukáv + kryt 5015 9 h 47 min 372 g ·
-  3 vaničky 3 h 25 min 131 g · 4 víko, kolébka, drobnosti 4 h 08 min 138 g → **~26,5 h, ~1,0 kg PLA**
+  3 vaničky 3 h 25 min 131 g · 4 víko, kolébka, drobnosti 4 h 16 min 140 g → **~26,7 h, ~1,0 kg PLA**
   (dřív 0,20 Standard / 3 stěny: 33 h, 1,25 kg; výplň 15 → 8 % ušetří jen ~20 g, stěny 3 mm vychází plné).
   Další zrychlení jen přes vyšší průtok filamentu (teplota + `filament_max_volumetric_speed`) – bez souhlasu neměnit.
   Skripty `bambu_A1/skripty/`: `priprava.py` (zploštění profilů
