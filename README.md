@@ -10,6 +10,7 @@ Webová stránka, na které je vidět, co dělají všechny sušičky, a odkud s
 
 - kartu pro každý box, který pošle data; nový box se přidá sám
 - teplotu, vlhkost a hmotnost cívky s grafem za posledních 5 minut, stav topení a ventilátorů
+- pohled do komory z ASCII znaků: točí se ventilátor, topí topení a ze sušené cívky odchází vlhkost
 - spustit a zastavit sušení, rychle přepnout materiál
 - nastavení boxu: název, materiál, teplota, sušení na čas nebo do sucha, co dělat po dosušení, tára a kalibrace váhy
 
@@ -21,6 +22,20 @@ Na mém Raspberry Pi stránku servíruje Caddy a připojí se sama. Jinde stač�
 
 Verze na [GitHub Pages](https://xxzoomczexx.github.io/multi_dryer_box/) je stejná, jen bez přístupu k mému brokeru zůstane prázdná.
 
-## Vzhled a knihovny
+## Vzhled
 
-Barvy jsou z palety Solarized Dark, písmo VT323 a IBM Plex Mono, styl se inspiruje Windows 95. Komunikace běží přes [MQTT.js](https://github.com/mqttjs/MQTT.js), grafy kreslí [Chart.js](https://www.chartjs.org/).
+V nastavení se dá přepnout mezi třemi vzhledy. Prohlížeč si volbu pamatuje.
+
+**Terminál 95** – výchozí, paleta Solarized Dark a okna jako ve Windows 95 (obrázek nahoře).
+
+**Text** – všechno jedním neproporcionálním písmem, rámečky z čar a tlačítka v hranatých závorkách.
+
+![Vzhled Text](obrazky/dashboard_text.png)
+
+**BIOS** – modrá obrazovka se šedými lištami jako v nastavení BIOSu.
+
+![Vzhled BIOS](obrazky/dashboard_bios.png)
+
+## Knihovny
+
+Písma jsou VT323 a IBM Plex Mono. Komunikace běží přes [MQTT.js](https://github.com/mqttjs/MQTT.js), grafy kreslí [Chart.js](https://www.chartjs.org/).
