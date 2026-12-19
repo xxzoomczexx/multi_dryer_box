@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sušička filamentu</title>
+    <!-- Vzhled z minula (Terminál 95 / Text / BIOS) nastavit hned, ať stránka neproblikne -->
+    <script>try { const t = localStorage.getItem('theme'); if (t === 'text' || t === 'bios') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 
     <!-- Písma: VT323 (pixelové nadpisy a čísla), IBM Plex Mono (text) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,6 +36,8 @@
             --green: #859900;     /* připojeno */
             --hi: #2c5866;        /* světlá hrana */
             --lo: #001d25;        /* tmavá hrana */
+            --grid: #0f4654;      /* mřížka grafu */
+            --backdrop: rgba(0, 20, 26, 0.86);
             --pixel: 'VT323', ui-monospace, monospace;
             --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
             color-scheme: dark;
@@ -84,7 +88,7 @@
         @media (max-width: 350px) { .appbar h1 { font-size: 23px; } }
 
         /* Okna (modální) s titulkovým pruhem */
-        .modal { position: fixed; inset: 0; z-index: 50; display: flex; overflow-y: auto; overscroll-behavior: contain; padding: 12px; background: rgba(0, 20, 26, 0.86); }
+        .modal { position: fixed; inset: 0; z-index: 50; display: flex; overflow-y: auto; overscroll-behavior: contain; padding: 12px; background: var(--backdrop); }
         .window { margin: auto; width: 100%; max-width: 460px; padding: 4px; }
         .titlebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 12px; background: var(--cyan); color: var(--bg); }
         .titlebar h2 { font-size: 30px; color: var(--bg); }
@@ -166,6 +170,69 @@
         .s-y { color: var(--yellow); } .s-c { color: var(--cyan); } .s-o { color: var(--orange); } .s-r { color: var(--red); }
         .s-h { color: var(--head); } .s-l { color: var(--line); } .s-g { color: var(--green); }
         @media (max-width: 350px) { .scene { font-size: 11px; } }
+
+        /* Volba vzhledu v nastavení */
+        .themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .theme-opt { position: relative; display: block; }
+        .theme-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .theme-opt .btn { width: 100%; padding: 0 6px; font-size: 13px; text-align: center; }
+        .theme-opt input:checked + .btn { background: var(--cyan); color: var(--bg); box-shadow: inset -3px -3px 0 var(--hi), inset 3px 3px 0 var(--lo); }
+        .theme-opt input:focus-visible + .btn { outline: 2px dashed var(--cyan); outline-offset: 2px; }
+
+        /* ===== Motiv „Text“: textový režim, bez plastických hran, rámečky z čar ===== */
+        [data-theme="text"] h1, [data-theme="text"] h2, [data-theme="text"] h3, [data-theme="text"] .big, [data-theme="text"] .num { font-family: var(--mono); font-weight: 700; }
+        [data-theme="text"] .appbar h1 { font-size: 22px; }
+        [data-theme="text"] .card-bar h3 { font-size: 19px; }
+        [data-theme="text"] .titlebar h2 { font-size: 20px; }
+        [data-theme="text"] .big { font-size: 34px; }
+        [data-theme="text"] .big small { font-size: 16px; }
+        [data-theme="text"] .num { font-size: 21px; }
+        [data-theme="text"] .raised { box-shadow: none; border: 3px double var(--line); }
+        [data-theme="text"] .sunken { box-shadow: none; border: 1px solid var(--line); }
+        [data-theme="text"] .group { box-shadow: none; border: 1px dashed var(--line); }
+        [data-theme="text"] .statusbar > * { box-shadow: none; border: 1px solid var(--line); }
+        [data-theme="text"] .appbar { box-shadow: none; border-bottom: 3px double var(--line); }
+        [data-theme="text"] .btn, [data-theme="text"] .btn:active, [data-theme="text"] .field input, [data-theme="text"] .field select { box-shadow: none; border: 1px solid var(--line); padding-top: 0; }
+        [data-theme="text"] .btn-primary { border-color: var(--yellow); }
+        [data-theme="text"] .btn-danger { background: #b3261e; border-color: var(--red); font-size: 16px; }
+        [data-theme="text"] .btn:not(.btn-icon)::before { content: "[ "; }
+        [data-theme="text"] .btn:not(.btn-icon)::after { content: " ]"; }
+        [data-theme="text"] .titlebar .btn::before, [data-theme="text"] .titlebar .btn::after, [data-theme="text"] .mat-btn::before, [data-theme="text"] .mat-btn::after { content: none; }
+        [data-theme="text"] .theme-opt input:checked + .btn { box-shadow: none; }
+
+        /* ===== Motiv „BIOS“: modrá obrazovka, šedé lišty, žluté zvýraznění, bez hran ===== */
+        [data-theme="bios"] {
+            --bg: #0000aa; --surface: #0000aa; --line: #aaaaaa; --text: #aaaaaa; --head: #ffffff; --white: #ffffff;
+            --yellow: #ffff55; --cyan: #55ffff; --orange: #ffaa55; --red: #ff5555; --green: #55ff55;
+            --hi: #aaaaaa; --lo: #000055; --grid: #2a2ad4; --backdrop: rgba(0, 0, 40, 0.85);
+        }
+        [data-theme="bios"] h1, [data-theme="bios"] h2, [data-theme="bios"] h3 { font-family: var(--pixel); }
+        [data-theme="bios"] .raised { box-shadow: none; border: 3px double var(--line); }
+        [data-theme="bios"] .sunken { box-shadow: none; background: #000088; }
+        [data-theme="bios"] .group { box-shadow: none; border: 1px solid var(--line); }
+        [data-theme="bios"] .statusbar > * { box-shadow: none; background: #000088; }
+        [data-theme="bios"] .titlebar, [data-theme="bios"] .card-bar { background: var(--line); }
+        [data-theme="bios"] .titlebar h2, [data-theme="bios"] .card-bar h3, [data-theme="bios"] .appbar h1, [data-theme="bios"] .titlebar { color: #0000aa; }
+        [data-theme="bios"] .drybox-card[data-state="drying"] .card-bar, [data-theme="bios"] .drybox-card[data-state="storing"] .card-bar { background: var(--cyan); }
+        [data-theme="bios"] .drybox-card[data-state="error"] .card-bar { background: #aa0000; }
+        [data-theme="bios"] .drybox-card[data-state] .card-bar h3 { color: #0000aa; }
+        [data-theme="bios"] .drybox-card[data-state="error"] .card-bar h3 { color: #ffffff; }
+        [data-theme="bios"] .appbar { box-shadow: none; }
+        [data-theme="bios"] .btn, [data-theme="bios"] .btn:active { box-shadow: none; background: #000088; border: 1px solid var(--line); padding-top: 0; }
+        [data-theme="bios"] .btn-primary { background: var(--yellow); color: #0000aa; border-color: var(--yellow); }
+        [data-theme="bios"] .btn-danger { background: #aa0000; color: #ffffff; border-color: #ff5555; }
+        [data-theme="bios"] .btn:hover, [data-theme="bios"] .btn:focus-visible { outline: 2px solid var(--yellow); outline-offset: 0; }
+        [data-theme="bios"] .field input, [data-theme="bios"] .field select { box-shadow: none; background: #000088; border: 1px solid var(--line); }
+        [data-theme="bios"] .card-error, [data-theme="bios"] .error-text { background: #aa0000; }
+        [data-theme="bios"] .card-error p { color: #ffffff; }
+        [data-theme="bios"] .theme-opt input:checked + .btn { background: var(--yellow); color: #0000aa; box-shadow: none; }
+        [data-theme="bios"] .card-error strong::before { background: var(--yellow); }
+        @media (max-width: 350px) {
+            [data-theme="text"] .appbar h1 { font-size: 16px; }
+            [data-theme="text"] .big { font-size: 26px; }
+            [data-theme="text"] .big small { font-size: 13px; }
+            [data-theme="text"] .num { font-size: 16px; }
+        }
     </style>
 </head>
 <body>
@@ -180,7 +247,7 @@
             <!-- Indikátor stavu připojení -->
             <div id="connectionStatus" class="tag tag-off" role="status">Odpojeno</div>
             <!-- Nastavení MQTT -->
-            <button type="button" onclick="toggleSettings()" class="btn btn-icon" aria-label="Nastavení připojení">
+            <button type="button" onclick="toggleSettings()" class="btn btn-icon" aria-label="Nastavení" title="Nastavení">
                 <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M8 0h4v3h2v2h2v-2h2v4h-2v2h3v2h-3v2h2v4h-2v-2h-2v2h-2v3H8v-3H6v2H4v-2H2v-4h2v-2H1v-2h3V7H2V3h2v2h2V3h2z M7 7v6h6V7z"></path></svg>
             </button>
         </div>
@@ -190,12 +257,23 @@
     <div id="settingsModal" class="modal hidden">
         <div class="window raised" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
             <div class="titlebar">
-                <h2 id="settingsTitle">Připojení MQTT</h2>
+                <h2 id="settingsTitle">Nastavení</h2>
                 <button type="button" onclick="toggleSettings()" class="btn" aria-label="Zavřít">
                     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h2v2h4V2h2V0h3v3h-2v2H10v4h2v2h2v3h-3v-2H9v-2H5v2H3v2H0v-3h2V9h2V5H2V3H0z"></path></svg>
                 </button>
             </div>
             <div class="window-body">
+                <div class="field">
+                    <span class="label" id="themeLabel">Vzhled</span>
+                    <div class="themes" role="radiogroup" aria-labelledby="themeLabel">
+                        <label class="theme-opt"><input type="radio" name="theme" value="t95"><span class="btn">Terminál 95</span></label>
+                        <label class="theme-opt"><input type="radio" name="theme" value="text"><span class="btn">Text</span></label>
+                        <label class="theme-opt"><input type="radio" name="theme" value="bios"><span class="btn">BIOS</span></label>
+                    </div>
+                    <p class="hint">Přepne se hned a tento prohlížeč si ho pamatuje.</p>
+                </div>
+                <div class="divider"></div>
+                <span class="label">Připojení MQTT</span>
                 <div class="field">
                     <label for="mqttBroker">Broker (wss://)</label>
                     <input type="text" id="mqttBroker" placeholder="wss://rpi4.example.ts.net:8447/mqtt">
@@ -399,7 +477,40 @@
         const activeBoxes = {}; // Formát: { id: { dataHistory: [], chart: Chart, elements: DOM } }
 
         // Inicializace při načtení stránky
+        // ===== Vzhled (motivy) =====
+        const THEMES = ['t95', 'text', 'bios'];
+
+        // Barvy grafu z CSS proměnných aktuálního motivu
+        function chartColors() {
+            const cs = getComputedStyle(document.documentElement);
+            const v = (name) => cs.getPropertyValue(name).trim();
+            return { line: v('--cyan'), text: v('--text'), grid: v('--grid'), surface: v('--surface'), head: v('--head'), border: v('--line') };
+        }
+
+        function applyChartColors(chart) {
+            const c = chartColors();
+            chart.data.datasets[0].borderColor = c.line;
+            chart.options.scales.y.grid.color = c.grid;
+            chart.options.scales.y.ticks.color = c.text;
+            Object.assign(chart.options.plugins.tooltip, { backgroundColor: c.surface, titleColor: c.head, bodyColor: c.text, borderColor: c.border });
+            chart.update('none');
+        }
+
+        function applyTheme(name, save) {
+            if (!THEMES.includes(name)) name = 't95';
+            if (name === 't95') delete document.documentElement.dataset.theme;
+            else document.documentElement.dataset.theme = name;
+            if (save) { try { localStorage.setItem('theme', name); } catch (e) {} }
+            document.querySelectorAll('input[name="theme"]').forEach((r) => { r.checked = r.value === name; });
+            Chart.defaults.color = chartColors().text;
+            Object.values(activeBoxes).forEach((b) => b.chart && applyChartColors(b.chart));
+        }
+
         function initApp() {
+            let saved = 't95';
+            try { saved = localStorage.getItem('theme') || 't95'; } catch (e) {}
+            applyTheme(saved, false);
+            document.querySelectorAll('input[name="theme"]').forEach((r) => r.addEventListener('change', () => applyTheme(r.value, true)));
             loadSettings();
             connectMQTT();
             
@@ -892,7 +1003,7 @@
             const ctx = elements.canvas.getContext('2d');
             
             // Styl Terminál 95: schodovitá čára bez výplně, paleta Solarized
-            Chart.defaults.color = '#93a1a1';
+            Chart.defaults.color = chartColors().text;
             Chart.defaults.font.family = '"IBM Plex Mono", ui-monospace, monospace';
 
             const chart = new Chart(ctx, {
@@ -902,7 +1013,7 @@
                     datasets: [{
                         label: 'Váha (g)',
                         data: [],
-                        borderColor: '#2aa198',
+                        borderColor: chartColors().line,
                         borderWidth: 2,
                         pointRadius: 0,           // Bez bodů, jen čára
                         pointHitRadius: 10,       // Najetí myší funguje
@@ -921,10 +1032,10 @@
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: '#073642',
-                            titleColor: '#eee8d5',
-                            bodyColor: '#93a1a1',
-                            borderColor: '#586e75',
+                            backgroundColor: chartColors().surface,
+                            titleColor: chartColors().head,
+                            bodyColor: chartColors().text,
+                            borderColor: chartColors().border,
                             borderWidth: 2,
                             cornerRadius: 0,
                             displayColors: false
@@ -938,10 +1049,11 @@
                             display: true,
                             position: 'right',
                             grid: { 
-                                color: '#0f4654',
+                                color: chartColors().grid,
                                 drawBorder: false
                             },
                             ticks: { 
+                                color: chartColors().text,
                                 maxTicksLimit: 4,
                                 font: { size: 10 }
                             }

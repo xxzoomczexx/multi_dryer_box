@@ -79,12 +79,19 @@ Když druhá větev není na disku:
 - ASCII experimenty (2026-12-19, plátno v Claude, soukromý odkaz v lokální paměti): uživateli se líbí čistě textový
   vzhled. „Terminál 95 v textu“ hezký, ale hůř čitelný; „Správce sušiček“ ve stylu Norton Commanderu připomíná UEFI BIOS
   (líbí se velmi); „dungeon“ (komora jako roguelike mapa) super; účtenka vtipná; teletext zajímavý, ale ne na maturitu.
-  Nápad uživatele: ASCII animace (ventilátor ap.) a časem tlačítko na změnu vzhledu (textové motivy).
+  Z toho vzešla ASCII animace komory a přepínač vzhledu (níž).
 - ASCII pohled do komory (2026-12-19): `pre.box-scene` v kartě, kreslí `sceneHTML(data, tick)` (34 × 4 znaky),
   společný takt 160 ms (`setInterval`, stojí na skryté záložce a při `prefers-reduced-motion`). Řídí se jen telemetrií:
   ventilátor `|/-\` rychlostí podle `fan`, šipky `<` proudění jen při `fan` > 0, topení `[HS50]` oranžové + tetelení
   při `heater_on`, červené při chybě; vlhkost `~` od cívky `@` k odtahu `«` jen při sušení (počet podle `dry_rate`,
   při `vent` víc a rychleji); nečinný box šedý a statický. `aria-label` popisuje stav slovy.
+- Vzhledy (2026-12-19): v okně „Nastavení“ (ozubené kolo; dřív „Připojení MQTT“, to je teď sekce v něm) volba
+  Terminál 95 / Text / BIOS. `data-theme` na `<html>` (`text`, `bios`; výchozí bez atributu), uloženo
+  v `localStorage('theme')`, malý skript v `<head>` ho nastaví před vykreslením (bez probliknutí). „Text“ = všude
+  IBM Plex Mono, bez plastických hran, rámečky z čar (dvojité okno, čárkované skupiny), tlačítka `[ … ]`. „BIOS“ =
+  přepsané barevné proměnné (modrá #0000aa, šedé lišty, azurová aktivní, žluté zvýraznění), rámečky místo hran.
+  Barvy jdou přes CSS proměnné (přibyly `--grid` pro mřížku grafu a `--backdrop` pro pozadí modálu); graf si je čte
+  v `chartColors()` a `applyTheme()` přebarví existující grafy. Nový barevný prvek = použít proměnnou, ne hex.
 - Modály se posouvají (`.modal` overflow-y auto + `.window` margin auto), ověřeno 320–1280 px přes Playwright + Brave.
 
 ## Nasazení a testování
