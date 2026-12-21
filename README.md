@@ -24,7 +24,7 @@ Verze na [GitHub Pages](https://xxzoomczexx.github.io/multi_dryer_box/) je stejn
 
 ## Vzhled
 
-V nastavení se dá přepnout mezi třemi vzhledy. Prohlížeč si volbu pamatuje.
+V nastavení se dá přepnout mezi pěti vzhledy. Prohlížeč si volbu pamatuje.
 
 **Terminál 95** – výchozí, paleta Solarized Dark a okna jako ve Windows 95 (obrázek nahoře).
 
@@ -36,6 +36,14 @@ V nastavení se dá přepnout mezi třemi vzhledy. Prohlížeč si volbu pamatuj
 
 ![Vzhled BIOS](obrazky/dashboard_bios.png)
 
+**macOS** – světlý, každý box je okno se šedým titulkovým pruhem a třemi barevnými tečkami (šedé, když box nic nedělá).
+
+![Vzhled macOS](obrazky/dashboard_mac.png)
+
+**Liquid Glass** – tmavý, karty z průsvitného skla nad barevnými skvrnami, plovoucí horní lišta.
+
+![Vzhled Liquid Glass](obrazky/dashboard_glass.png)
+
 ## Knihovny
 
-Písma jsou VT323 a IBM Plex Mono. Komunikace běží přes [MQTT.js](https://github.com/mqttjs/MQTT.js), grafy kreslí [Chart.js](https://www.chartjs.org/).
+Písma jsou VT323, IBM Plex Mono a Inter (macOS a Liquid Glass; na Macu se použije systémové písmo). Komunikace běží přes [MQTT.js](https://github.com/mqttjs/MQTT.js), grafy kreslí [Chart.js](https://www.chartjs.org/).

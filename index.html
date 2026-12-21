@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sušička filamentu</title>
-    <!-- Vzhled z minula (Terminál 95 / Text / BIOS) nastavit hned, ať stránka neproblikne -->
-    <script>try { const t = localStorage.getItem('theme'); if (t === 'text' || t === 'bios') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+    <!-- Vzhled z minula (Terminál 95 / Text / BIOS / macOS / Liquid Glass) nastavit hned, ať stránka neproblikne -->
+    <script>try { const t = localStorage.getItem('theme'); if (['text', 'bios', 'mac', 'glass'].includes(t)) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 
-    <!-- Písma: VT323 (pixelové nadpisy a čísla), IBM Plex Mono (text) -->
+    <!-- Písma: VT323 (pixelové nadpisy a čísla), IBM Plex Mono (text), Inter (vzhledy macOS a Liquid Glass mimo Mac) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Knihovny pro MQTT a grafy -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -40,6 +40,7 @@
             --backdrop: rgba(0, 20, 26, 0.86);
             --pixel: 'VT323', ui-monospace, monospace;
             --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+            --chart-font: 'IBM Plex Mono', ui-monospace, monospace;
             color-scheme: dark;
         }
         * { box-sizing: border-box; }
@@ -233,6 +234,169 @@
             [data-theme="text"] .big small { font-size: 13px; }
             [data-theme="text"] .num { font-size: 16px; }
         }
+
+        /* ===== Motivy „macOS“ a „Liquid Glass“: společný základ =====
+           Bezpatkové písmo (na Macu SF, jinde Inter), zaoblené rohy, tenké čáry místo plastických hran.
+           Rozdíly mezi nimi jsou jen v proměnných níž (--win, --well, --bar, --blur…). */
+        [data-theme="mac"] {
+            color-scheme: light;
+            --bg: #e8e8ed; --surface: #ffffff; --line: #8e8e93; --text: #636366; --head: #1d1d1f; --white: #ffffff;
+            --yellow: #b25000; --cyan: #0a64d6; --orange: #ff9500; --red: #d70015; --green: #248a3d;
+            --grid: #e5e5ea; --backdrop: rgba(0, 0, 0, 0.3);
+            --win: #f5f5f7; --well: #ffffff; --field: #ffffff; --bar: #ececee; --sep: rgba(0, 0, 0, 0.08); --edge: rgba(0, 0, 0, 0.14);
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08); --blur: none;
+            --r-win: 12px; --r: 10px; --r-btn: 8px;
+            --btn-bg: #ffffff; --btn-edge: rgba(0, 0, 0, 0.14); --btn-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+            --primary: #0a64d6; --danger: #d70015; --focus: rgba(10, 100, 214, 0.45); --menu: rgba(255, 255, 255, 0.94);
+        }
+        [data-theme="glass"] {
+            color-scheme: dark;
+            --bg: #0c1117; --surface: #1c2230; --line: #8a93a3; --text: #c3c9d4; --head: #ffffff; --white: #ffffff;
+            --yellow: #ffb340; --cyan: #64d2ff; --orange: #ff8a3d; --red: #ff453a; --green: #30d158;
+            --grid: rgba(255, 255, 255, 0.1); --backdrop: rgba(0, 0, 0, 0.45);
+            --win: rgba(255, 255, 255, 0.08); --well: rgba(255, 255, 255, 0.07); --field: rgba(0, 0, 0, 0.28); --bar: transparent;
+            --sep: rgba(255, 255, 255, 0.12); --edge: rgba(255, 255, 255, 0.2);
+            --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 20px 50px rgba(0, 0, 0, 0.4); --blur: blur(28px) saturate(170%);
+            --r-win: 28px; --r: 18px; --r-btn: 999px;
+            --btn-bg: rgba(255, 255, 255, 0.12); --btn-edge: rgba(255, 255, 255, 0.22); --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            --primary: rgba(10, 132, 255, 0.62); --danger: rgba(255, 69, 58, 0.6); --focus: rgba(100, 210, 255, 0.6); --menu: rgba(34, 40, 52, 0.94);
+        }
+        :is([data-theme="mac"], [data-theme="glass"]) { --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', system-ui, sans-serif;
+            --mono: 'SF Mono', ui-monospace, Menlo, 'IBM Plex Mono', Consolas, monospace; --chart-font: var(--sans); }
+        :is([data-theme="mac"], [data-theme="glass"]) body { font-family: var(--sans); font-size: 14px; -webkit-font-smoothing: antialiased; }
+        :is([data-theme="mac"], [data-theme="glass"]) :is(h1, h2, h3, .big, .num) { font-family: var(--sans); font-weight: 700; letter-spacing: -0.02em; }
+        :is([data-theme="mac"], [data-theme="glass"]) :focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .label,
+        :is([data-theme="mac"], [data-theme="glass"]) .field label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; color: var(--text); }
+
+        /* Plochy: okno = karta, modál, menu; zapuštěné = čísla a graf */
+        :is([data-theme="mac"], [data-theme="glass"]) .raised { background: var(--win); border: 1px solid var(--edge); border-radius: var(--r-win); box-shadow: var(--shadow);
+            -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+        :is([data-theme="mac"], [data-theme="glass"]) .sunken,
+        :is([data-theme="mac"], [data-theme="glass"]) .group { background: var(--well); border: 1px solid var(--sep); border-radius: var(--r); box-shadow: none; }
+        :is([data-theme="mac"], [data-theme="glass"]) .group { padding: 4px 12px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .prop { padding: 6px 0; }
+        :is([data-theme="mac"], [data-theme="glass"]) .prop + .prop { border-top: 1px solid var(--sep); }
+        :is([data-theme="mac"], [data-theme="glass"]) .divider { height: 1px; background: var(--sep); }
+
+        /* Tlačítka */
+        :is([data-theme="mac"], [data-theme="glass"]) .btn { border: 1px solid var(--btn-edge); border-radius: var(--r-btn); background: var(--btn-bg); color: var(--head);
+            font-weight: 500; box-shadow: var(--btn-shadow); transition: filter 0.12s; }
+        :is([data-theme="mac"], [data-theme="glass"]) .btn:hover { filter: brightness(0.97); }
+        :is([data-theme="mac"], [data-theme="glass"]) .btn:active { box-shadow: var(--btn-shadow); padding-top: 0; filter: brightness(0.9); }
+        :is([data-theme="mac"], [data-theme="glass"]) :is(.btn-primary, .btn-danger) { color: #ffffff; border-color: transparent; font-weight: 600; font-size: 15px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .btn-primary { background: var(--primary); }
+        :is([data-theme="mac"], [data-theme="glass"]) .btn-danger { background: var(--danger); }
+        :is([data-theme="mac"], [data-theme="glass"]) .theme-opt input:checked + .btn { background: var(--primary); color: #ffffff; border-color: transparent; box-shadow: var(--btn-shadow); }
+        :is([data-theme="mac"], [data-theme="glass"]) .theme-opt input:focus-visible + .btn { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+        /* Pole formuláře */
+        :is([data-theme="mac"], [data-theme="glass"]) .field input,
+        :is([data-theme="mac"], [data-theme="glass"]) .field select { background: var(--field); border: 1px solid var(--btn-edge); border-radius: 8px; box-shadow: none; color: var(--head); }
+        :is([data-theme="mac"], [data-theme="glass"]) .field input::placeholder { color: var(--line); }
+
+        /* Štítky: kapsle, tvar stavu zůstává */
+        :is([data-theme="mac"], [data-theme="glass"]) .tag { border-width: 1px; border-radius: 999px; text-transform: none; letter-spacing: 0; font-size: 12px; padding: 4px 10px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .statusbar .tag { padding: 3px 0; }
+
+        /* Horní lišta */
+        :is([data-theme="mac"], [data-theme="glass"]) .appbar { padding: 0 8px 0 18px; min-height: 52px; box-shadow: none; }
+        :is([data-theme="mac"], [data-theme="glass"]) .appbar .brand svg { display: none; }
+        :is([data-theme="mac"], [data-theme="glass"]) .appbar h1 { font-size: 17px; color: var(--head); }
+        :is([data-theme="mac"], [data-theme="glass"]) .appbar .btn-icon { width: 40px; min-height: 40px; }
+
+        /* Modální okna */
+        :is([data-theme="mac"], [data-theme="glass"]) .window { padding: 0; overflow: hidden; }
+        :is([data-theme="mac"], [data-theme="glass"]) .titlebar { background: var(--bar); color: var(--head); padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--sep); }
+        :is([data-theme="mac"], [data-theme="glass"]) .titlebar h2 { font-size: 17px; color: var(--head); }
+        :is([data-theme="mac"], [data-theme="glass"]) .titlebar .sub { color: var(--text); font-weight: 500; }
+        :is([data-theme="mac"], [data-theme="glass"]) .window .titlebar .btn { min-height: 32px; width: 32px; border-radius: 50%; }
+
+        /* Karta boxu */
+        :is([data-theme="mac"], [data-theme="glass"]) .card { padding: 0; }
+        :is([data-theme="mac"], [data-theme="glass"]) .drybox-card[data-state] .card-bar { background: var(--bar); border-radius: var(--r-win) var(--r-win) 0 0; padding: 8px 10px 8px 14px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .drybox-card .card-bar h3 { flex: 1; font-size: 17px; color: var(--head); }
+        :is([data-theme="mac"], [data-theme="glass"]) .card-tools .btn { min-height: 32px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .card-tools .btn-icon { width: 36px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .card-body { padding: 14px; gap: 12px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .statusbar { align-items: center; gap: 12px; padding: 6px 14px; border-radius: 0 0 var(--r-win) var(--r-win); }
+        :is([data-theme="mac"], [data-theme="glass"]) .statusbar > * { box-shadow: none; background: none; padding-left: 0; padding-right: 0; }
+        :is([data-theme="mac"], [data-theme="glass"]) .statusbar .card-id { font-family: var(--mono); }
+        :is([data-theme="mac"], [data-theme="glass"]) .menu { border-radius: var(--r); background: var(--menu); padding: 5px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .menu button { border-radius: 6px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .menu button:hover,
+        :is([data-theme="mac"], [data-theme="glass"]) .menu button:focus-visible { background: #0a64d6; color: #ffffff; }
+
+        /* Čísla */
+        :is([data-theme="mac"], [data-theme="glass"]) .metric { padding: 10px 12px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .big { font-size: 30px; font-weight: 600; margin-top: 2px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .big small { font-size: 15px; font-weight: 500; color: var(--text); letter-spacing: 0; }
+        :is([data-theme="mac"], [data-theme="glass"]) .num { font-size: 21px; font-weight: 600; line-height: 1.25; }
+        :is([data-theme="mac"], [data-theme="glass"]) .chart { padding: 8px; }
+
+        /* Chyby: celý rámeček, ne proužek po straně */
+        :is([data-theme="mac"], [data-theme="glass"]) .card-error,
+        :is([data-theme="mac"], [data-theme="glass"]) .error-text { border: 1px solid var(--red); border-radius: var(--r); background: rgba(255, 59, 48, 0.1); }
+        :is([data-theme="mac"], [data-theme="glass"]) .card-error strong { font-family: var(--sans); font-weight: 700; font-size: 16px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .card-error strong::before { margin-top: 3px; }
+        :is([data-theme="mac"], [data-theme="glass"]) .empty h2 { font-size: 26px; }
+
+        @media (max-width: 380px) {
+            :is([data-theme="mac"], [data-theme="glass"]) .big { font-size: 25px; }
+            :is([data-theme="mac"], [data-theme="glass"]) .big small { font-size: 13px; }
+            :is([data-theme="mac"], [data-theme="glass"]) .num { font-size: 18px; }
+        }
+        @media (max-width: 480px) {
+            :is([data-theme="mac"], [data-theme="glass"]) .appbar { padding-left: 14px; }
+            :is([data-theme="mac"], [data-theme="glass"]) .appbar .tag { font-size: 0; gap: 0; padding: 7px; }
+        }
+        @media (max-width: 350px) {
+            :is([data-theme="mac"], [data-theme="glass"]) .metric { padding: 8px; }
+            :is([data-theme="mac"], [data-theme="glass"]) .big { font-size: 23px; }
+            :is([data-theme="mac"], [data-theme="glass"]) .num { font-size: 16px; }
+            :is([data-theme="mac"], [data-theme="glass"]) .pair .label { font-size: 11px; }
+            [data-theme="mac"] .drybox-card[data-state] .card-bar { padding-left: 10px; padding-right: 6px; gap: 8px; }
+            [data-theme="mac"] .card-tools { gap: 4px; }
+            [data-theme="mac"] .card-tools .mat-btn { padding: 0 8px; gap: 6px; }
+            [data-theme="mac"] .drybox-card .card-bar h3 { font-size: 16px; }
+            [data-theme="mac"] .card-bar::before { width: 8px; height: 8px; margin-right: 26px; box-shadow: 13px 0 0 #febc2e, 26px 0 0 #28c840; }
+            [data-theme="mac"] .drybox-card:is([data-state="idle"], [data-state="unknown"]) .card-bar::before { box-shadow: 13px 0 0 #c7c7cc, 26px 0 0 #c7c7cc; }
+        }
+
+        /* --- jen macOS: šedé okno s titulkovým pruhem a „semaforem“ --- */
+        [data-theme="mac"] .appbar { background: rgba(246, 246, 248, 0.85); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid var(--sep); }
+        [data-theme="mac"] .appbar .tag { background: #ffffff; }
+        [data-theme="mac"] .drybox-card .card-bar { border-bottom: 1px solid var(--sep); }
+        /* tři kuličky: barevné = aktivní okno (suší, skladuje), šedé = neaktivní (nečinný) */
+        [data-theme="mac"] .card-bar::before { content: ""; flex: none; width: 12px; height: 12px; margin-right: 40px; border-radius: 50%;
+            background: #ff5f57; box-shadow: 20px 0 0 #febc2e, 40px 0 0 #28c840; }
+        [data-theme="mac"] .drybox-card:is([data-state="idle"], [data-state="unknown"]) .card-bar::before { background: #c7c7cc; box-shadow: 20px 0 0 #c7c7cc, 40px 0 0 #c7c7cc; }
+        [data-theme="mac"] .drybox-card:is([data-state="idle"], [data-state="unknown"]) .card-bar h3 { color: var(--text); }
+        [data-theme="mac"] .drybox-card[data-state="error"] .card-bar { background: #fde8e7; }
+        [data-theme="mac"] .drybox-card[data-state="error"] .card-bar h3 { color: #a1000f; }
+        [data-theme="mac"] .statusbar { background: var(--bar); border-top: 1px solid var(--sep); }
+
+        /* --- jen Liquid Glass: tmavé pozadí s barevnými skvrnami, sklo přes ně --- */
+        [data-theme="glass"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+            background: radial-gradient(circle at 12% 22%, rgba(255, 122, 26, 0.5), transparent 38%),
+                        radial-gradient(circle at 88% 58%, rgba(31, 182, 214, 0.45), transparent 42%),
+                        radial-gradient(circle at 42% 100%, rgba(88, 86, 214, 0.45), transparent 40%); }
+        [data-theme="glass"] .appbar { margin: 12px 12px 24px; top: 12px; border-radius: 999px; border: 1px solid var(--edge); padding-right: 6px;
+            background: rgba(255, 255, 255, 0.1); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 30px rgba(0, 0, 0, 0.35); }
+        [data-theme="glass"] .appbar .tag { background: transparent; border-color: transparent; }
+        [data-theme="glass"] .drybox-card[data-state] .card-bar { border-bottom: 0; padding: 14px 12px 2px 18px; }
+        [data-theme="glass"] .drybox-card .card-bar h3 { font-size: 20px; }
+        [data-theme="glass"] .drybox-card[data-state="error"] { border-color: rgba(255, 69, 58, 0.7); }
+        [data-theme="glass"] .drybox-card[data-state="error"] .card-bar h3 { color: #ffb4ae; }
+        [data-theme="glass"] .card-body { padding: 12px 16px; }
+        [data-theme="glass"] .statusbar { padding: 0 18px 14px; }
+        [data-theme="glass"] .chart { background: rgba(0, 0, 0, 0.25); }
+        [data-theme="glass"] .group:has(.scene) { background: rgba(0, 0, 0, 0.25); }
+        [data-theme="glass"] .window { background: rgba(28, 34, 46, 0.78); }
+        [data-theme="glass"] .modal { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+        [data-theme="glass"] .btn-primary, [data-theme="glass"] .btn-danger { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
     </style>
 </head>
 <body>
@@ -269,6 +433,8 @@
                         <label class="theme-opt"><input type="radio" name="theme" value="t95"><span class="btn">Terminál 95</span></label>
                         <label class="theme-opt"><input type="radio" name="theme" value="text"><span class="btn">Text</span></label>
                         <label class="theme-opt"><input type="radio" name="theme" value="bios"><span class="btn">BIOS</span></label>
+                        <label class="theme-opt"><input type="radio" name="theme" value="mac"><span class="btn">macOS</span></label>
+                        <label class="theme-opt"><input type="radio" name="theme" value="glass"><span class="btn">Liquid Glass</span></label>
                     </div>
                     <p class="hint">Přepne se hned a tento prohlížeč si ho pamatuje.</p>
                 </div>
@@ -478,21 +644,25 @@
 
         // Inicializace při načtení stránky
         // ===== Vzhled (motivy) =====
-        const THEMES = ['t95', 'text', 'bios'];
+        const THEMES = ['t95', 'text', 'bios', 'mac', 'glass'];
+        const isSmoothTheme = () => ['mac', 'glass'].includes(document.documentElement.dataset.theme); // hladký graf místo schodů
 
         // Barvy grafu z CSS proměnných aktuálního motivu
         function chartColors() {
             const cs = getComputedStyle(document.documentElement);
             const v = (name) => cs.getPropertyValue(name).trim();
-            return { line: v('--cyan'), text: v('--text'), grid: v('--grid'), surface: v('--surface'), head: v('--head'), border: v('--line') };
+            return { line: v('--cyan'), text: v('--text'), grid: v('--grid'), surface: v('--surface'), head: v('--head'), border: v('--line'), font: v('--chart-font') };
         }
 
         function applyChartColors(chart) {
             const c = chartColors();
-            chart.data.datasets[0].borderColor = c.line;
+            const smooth = isSmoothTheme();
+            Object.assign(chart.data.datasets[0], { borderColor: c.line, stepped: !smooth, tension: smooth ? 0.35 : 0 });
             chart.options.scales.y.grid.color = c.grid;
             chart.options.scales.y.ticks.color = c.text;
-            Object.assign(chart.options.plugins.tooltip, { backgroundColor: c.surface, titleColor: c.head, bodyColor: c.text, borderColor: c.border });
+            chart.options.scales.y.ticks.font = { size: 10, family: c.font };
+            Object.assign(chart.options.plugins.tooltip, { backgroundColor: c.surface, titleColor: c.head, bodyColor: c.text, borderColor: c.border,
+                cornerRadius: smooth ? 8 : 0, borderWidth: smooth ? 1 : 2, titleFont: { family: c.font }, bodyFont: { family: c.font } });
             chart.update('none');
         }
 
@@ -503,6 +673,7 @@
             if (save) { try { localStorage.setItem('theme', name); } catch (e) {} }
             document.querySelectorAll('input[name="theme"]').forEach((r) => { r.checked = r.value === name; });
             Chart.defaults.color = chartColors().text;
+            Chart.defaults.font.family = chartColors().font;
             Object.values(activeBoxes).forEach((b) => b.chart && applyChartColors(b.chart));
         }
 
@@ -1004,7 +1175,7 @@
             
             // Styl Terminál 95: schodovitá čára bez výplně, paleta Solarized
             Chart.defaults.color = chartColors().text;
-            Chart.defaults.font.family = '"IBM Plex Mono", ui-monospace, monospace';
+            Chart.defaults.font.family = chartColors().font;
 
             const chart = new Chart(ctx, {
                 type: 'line',
@@ -1061,6 +1232,7 @@
                     }
                 }
             });
+            applyChartColors(chart); // schody / hladká čára a písmo podle vzhledu
 
             // Uložení stavu nového boxu
             activeBoxes[id] = {

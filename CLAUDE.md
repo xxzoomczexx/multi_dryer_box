@@ -46,7 +46,7 @@ Když druhá větev není na disku:
 ## Soubory a struktura
 
 - `index.html`: HTML + vlastní CSS + JS v jednom. Z CDN: mqtt.js (unpkg), Chart.js (jsdelivr), Google Fonts VT323
-  a IBM Plex Mono. `obrazky/dashboard.png` = snímek pro README (ukázková data, 1280 px).
+  a IBM Plex Mono, Inter (pro macOS / Liquid Glass). `obrazky/dashboard.png` = snímek pro README (ukázková data, 1280 px).
 - Nastavení připojení v `localStorage` (`mqttBroker`, `mqttTopic` = `drybox/status/#`, `mqttCmdTopic` = `drybox/commands`,
   `mqttUser` = `dashboard`, `mqttPass`). Když stránka běží přes https mimo `github.io` (= rpi4), výchozí broker je
   `wss://<stejný host>/mqtt`; na GitHub Pages se zadává ručně.
@@ -86,12 +86,22 @@ Když druhá větev není na disku:
   při `heater_on`, červené při chybě; vlhkost `~` od cívky `@` k odtahu `«` jen při sušení (počet podle `dry_rate`,
   při `vent` víc a rychleji); nečinný box šedý a statický. `aria-label` popisuje stav slovy.
 - Vzhledy (2026-12-19): v okně „Nastavení“ (ozubené kolo; dřív „Připojení MQTT“, to je teď sekce v něm) volba
-  Terminál 95 / Text / BIOS. `data-theme` na `<html>` (`text`, `bios`; výchozí bez atributu), uloženo
+  Terminál 95 / Text / BIOS / macOS / Liquid Glass. `data-theme` na `<html>` (`text`, `bios`, `mac`, `glass`; výchozí bez atributu), uloženo
   v `localStorage('theme')`, malý skript v `<head>` ho nastaví před vykreslením (bez probliknutí). „Text“ = všude
   IBM Plex Mono, bez plastických hran, rámečky z čar (dvojité okno, čárkované skupiny), tlačítka `[ … ]`. „BIOS“ =
   přepsané barevné proměnné (modrá #0000aa, šedé lišty, azurová aktivní, žluté zvýraznění), rámečky místo hran.
   Barvy jdou přes CSS proměnné (přibyly `--grid` pro mřížku grafu a `--backdrop` pro pozadí modálu); graf si je čte
   v `chartColors()` a `applyTheme()` přebarví existující grafy. Nový barevný prvek = použít proměnnou, ne hex.
+- Vzhledy macOS a Liquid Glass (2026-12-21, uživatel vybral ze čtyř návrhů na plátně v Claude – soukromý odkaz
+  v lokální paměti): `data-theme="mac"` / `"glass"`. Společný základ je v CSS pod `:is([data-theme="mac"],
+  [data-theme="glass"])`, rozdíly jen v proměnných (`--win` okno, `--well` vnitřní bloky, `--bar` lišta, `--sep`/`--edge`
+  čáry, `--blur`, `--r-win`/`--r`/`--r-btn` rohy, `--primary`/`--danger` tlačítka, `--sans`). Písmo `--sans` (SF na
+  Macu, jinak Inter z Google Fonts), ASCII komora zůstává neproporcionální (`--mono`). macOS: světlý, karta = okno
+  s „semaforem“ `.card-bar::before` (barevný = suší/skladuje, šedý = nečinný, chyba = načervenalý pruh), horní lišta
+  průsvitná. Liquid Glass: tmavý, `body::before` s barevnými skvrnami (oranžová/azurová/fialová), karty
+  `backdrop-filter`, horní lišta = plovoucí kapsle. Štítky stavu jsou kapsle, tvar stavu zůstává. Graf je v těchto dvou
+  vzhledech hladký (`isSmoothTheme()` v `applyChartColors`, `tension`), písmo grafu z `--chart-font`. Vlastní media
+  queries pro ≤480/380/350 px (obecné velikosti VT323 by tu přetekly). Snímky `obrazky/dashboard_mac.png`, `_glass.png`.
 - Modály se posouvají (`.modal` overflow-y auto + `.window` margin auto), ověřeno 320–1280 px přes Playwright + Brave.
 
 ## Nasazení a testování
